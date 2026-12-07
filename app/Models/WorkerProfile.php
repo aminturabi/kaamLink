@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WorkerProfile extends Model
@@ -35,6 +36,9 @@ class WorkerProfile extends Model
         'experience_years',
         'profile_photo_path',
         'verification_status',
+        'rejection_reason',
+        'review_notes',
+        'submitted_at',
         'publication_status',
         'availability_status',
         'approved_at',
@@ -50,6 +54,7 @@ class WorkerProfile extends Model
             'verification_status' => WorkerVerificationStatus::class,
             'publication_status' => WorkerPublicationStatus::class,
             'availability_status' => WorkerAvailabilityStatus::class,
+            'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
             'average_rating' => 'decimal:2',
             'total_completed_jobs' => 'integer',
@@ -93,6 +98,11 @@ class WorkerProfile extends Model
             ->withTimestamps();
     }
 
+    public function verificationDocuments(): HasMany
+    {
+        return $this->hasMany(WorkerVerificationDocument::class, 'worker_profile_id')->latest('created_at');
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query
@@ -114,6 +124,7 @@ class WorkerProfile extends Model
 
     /**
      * Explicit public DTO projection. Never exposes phone, email, or verification files.
+     * Inactive occupations and locations are excluded (audit finding B2).
      *
      * @return array<string, mixed>
      */
@@ -131,7 +142,7 @@ class WorkerProfile extends Model
             'average_rating' => $this->average_rating,
             'total_completed_jobs' => $this->total_completed_jobs,
             'occupations' => $this->occupations
-                ->where('pivot.is_active', true)
+                ->filter(fn (Occupation $occ) => (bool) $occ->pivot->is_active && (bool) $occ->is_active)
                 ->map(fn (Occupation $occ) => [
                     'id' => $occ->id,
                     'slug' => $occ->slug,
@@ -141,7 +152,7 @@ class WorkerProfile extends Model
                 ->values()
                 ->all(),
             'locations' => $this->locations
-                ->where('pivot.is_active', true)
+                ->filter(fn (Location $loc) => (bool) $loc->pivot->is_active && (bool) $loc->is_active)
                 ->map(fn (Location $loc) => [
                     'id' => $loc->id,
                     'slug' => $loc->slug,
