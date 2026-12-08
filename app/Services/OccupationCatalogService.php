@@ -21,7 +21,8 @@ class OccupationCatalogService
     {
         $normalized = OccupationCategory::normalizeName((string) $data['name_en']);
 
-        if (OccupationCategory::query()->where('normalized_key', $normalized)->exists()) {
+        // withTrashed: the unique index also covers soft-deleted rows (audit finding D1).
+        if (OccupationCategory::withTrashed()->where('normalized_key', $normalized)->exists()) {
             throw ValidationException::withMessages([
                 'name_en' => __('An occupation category with this name already exists.'),
             ]);
@@ -62,7 +63,7 @@ class OccupationCatalogService
         $normalized = OccupationCategory::normalizeName((string) $data['name_en']);
 
         if (
-            OccupationCategory::query()
+            OccupationCategory::withTrashed()
                 ->where('normalized_key', $normalized)
                 ->where('id', '!=', $category->id)
                 ->exists()
@@ -109,7 +110,7 @@ class OccupationCatalogService
     {
         $normalized = Occupation::normalizeName((string) $data['name_en']);
 
-        if (Occupation::query()->where('normalized_key', $normalized)->exists()) {
+        if (Occupation::withTrashed()->where('normalized_key', $normalized)->exists()) {
             throw ValidationException::withMessages([
                 'name_en' => __('An occupation with this name already exists.'),
             ]);
@@ -154,7 +155,7 @@ class OccupationCatalogService
         $normalized = Occupation::normalizeName((string) $data['name_en']);
 
         if (
-            Occupation::query()
+            Occupation::withTrashed()
                 ->where('normalized_key', $normalized)
                 ->where('id', '!=', $occupation->id)
                 ->exists()
@@ -173,9 +174,11 @@ class OccupationCatalogService
                 'name_en' => trim((string) $data['name_en']),
                 'name_ur' => $this->nullableTrim($data['name_ur'] ?? null),
                 'name_ps' => $this->nullableTrim($data['name_ps'] ?? null),
-                'description_en' => $this->nullableTrim($data['description_en'] ?? null),
-                'description_ur' => $this->nullableTrim($data['description_ur'] ?? null),
-                'description_ps' => $this->nullableTrim($data['description_ps'] ?? null),
+                // Preserve existing descriptions when the caller did not send the
+                // field at all (audit finding B1: the admin form omitted ur/ps).
+                'description_en' => array_key_exists('description_en', $data) ? $this->nullableTrim($data['description_en']) : $occupation->description_en,
+                'description_ur' => array_key_exists('description_ur', $data) ? $this->nullableTrim($data['description_ur']) : $occupation->description_ur,
+                'description_ps' => array_key_exists('description_ps', $data) ? $this->nullableTrim($data['description_ps']) : $occupation->description_ps,
                 'is_featured' => (bool) ($data['is_featured'] ?? $occupation->is_featured),
                 'is_active' => (bool) ($data['is_active'] ?? $occupation->is_active),
                 'sort_order' => (int) ($data['sort_order'] ?? 0),

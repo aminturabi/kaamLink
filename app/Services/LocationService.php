@@ -74,7 +74,6 @@ class LocationService
         $this->assertValidHierarchy($type, $parent);
         $this->assertNoDuplicateSibling((string) $data['name_en'], $parent?->id, $location->id);
 
-        // Ensure existing children remain valid under the updated location type.
         foreach ($location->children()->get() as $child) {
             if (! $child->type->canBeChildOf($type)) {
                 throw ValidationException::withMessages([
@@ -154,7 +153,9 @@ class LocationService
         $normalized = Location::normalizeName($nameEn);
         $parentKey = $parentId ?? 0;
 
-        $exists = Location::query()
+        // withTrashed: the (parent_key, normalized_key) unique index also covers
+        // soft-deleted rows, so they must count as duplicates here (audit finding D1).
+        $exists = Location::withTrashed()
             ->where('parent_key', $parentKey)
             ->where('normalized_key', $normalized)
             ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
