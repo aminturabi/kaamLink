@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -8,6 +8,7 @@ import type { SharedPageProps } from '@/types';
 export default function Dashboard() {
     const { auth } = usePage<SharedPageProps>().props;
     const { t, brand } = useTranslation();
+    const isWorker = (auth.user?.roles ?? []).includes('worker');
 
     return (
         <AppLayout>
@@ -30,6 +31,16 @@ export default function Dashboard() {
                                 </Badge>
                             ))}
                         </div>
+                        {isWorker && (
+                            <div className="mt-6">
+                                <Link
+                                    href="/worker/profile"
+                                    className="inline-flex items-center rounded-lg bg-[#16A6A1] px-4 py-2 text-sm font-semibold text-white hover:bg-[#128f8b]"
+                                >
+                                    {t('worker.profile.title', 'My Worker Profile')}
+                                </Link>
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             </div>

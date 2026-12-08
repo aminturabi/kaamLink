@@ -32,6 +32,8 @@ class CreateNewUser implements CreatesNewUsers
                 Rule::unique(User::class),
             ],
             'password' => $this->passwordRules(),
+            // Self-registration may only ever grant the customer or worker role.
+            'role' => ['nullable', 'string', Rule::in(['customer', 'worker'])],
         ])->validate();
 
         $user = User::create([
@@ -42,8 +44,9 @@ class CreateNewUser implements CreatesNewUsers
             'status' => 'active',
         ]);
 
-        if (\Spatie\Permission\Models\Role::where('name', 'customer')->exists()) {
-            $user->assignRole('customer');
+        $role = $input['role'] ?? 'customer';
+        if (\Spatie\Permission\Models\Role::where('name', $role)->exists()) {
+            $user->assignRole($role);
         }
 
         return $user;
