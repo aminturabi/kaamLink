@@ -6,14 +6,11 @@ use App\Enums\WorkerVerificationStatus;
 use App\Models\Location;
 use App\Models\Occupation;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class WorkerOnboardingTest extends TestCase
 {
-    use DatabaseTransactions;
-
     protected function setUp(): void
     {
         parent::setUp();

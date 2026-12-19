@@ -10,15 +10,12 @@ use App\Models\OccupationCategory;
 use App\Models\User;
 use App\Models\WorkerProfile;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class WorkerProfileFoundationTest extends TestCase
 {
-    use DatabaseTransactions;
-
     protected function setUp(): void
     {
         parent::setUp();

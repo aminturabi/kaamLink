@@ -19,6 +19,15 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Isolated test database: NEVER kaamlink_dev. Tests run against
+             kaamlink_test (MySQL, same server Amin already uses) because his
+             Windows PHP has pdo_mysql enabled but pdo_sqlite is not installed,
+             so sqlite :memory: would fail on his PC. Create it once with:
+             CREATE DATABASE kaamlink_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+             RefreshDatabase in tests/TestCase.php migrates it fresh; it never
+             touches kaamlink_dev. -->
+        <env name="DB_CONNECTION" value="mysql"/>
+        <env name="DB_DATABASE" value="kaamlink_test"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

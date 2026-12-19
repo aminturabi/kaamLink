@@ -4,7 +4,6 @@ namespace Tests\Feature\Phase3;
 
 use App\Models\User;
 use App\Models\WorkerProfile;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\PermissionRegistrar;
@@ -12,8 +11,6 @@ use Tests\TestCase;
 
 class VerificationDocumentTest extends TestCase
 {
-    use DatabaseTransactions;
-
     protected function setUp(): void
     {
         parent::setUp();

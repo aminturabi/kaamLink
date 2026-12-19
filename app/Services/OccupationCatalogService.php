@@ -81,9 +81,12 @@ class OccupationCatalogService
                 'name_en' => trim((string) $data['name_en']),
                 'name_ur' => $this->nullableTrim($data['name_ur'] ?? null),
                 'name_ps' => $this->nullableTrim($data['name_ps'] ?? null),
-                'description_en' => $this->nullableTrim($data['description_en'] ?? null),
-                'description_ur' => $this->nullableTrim($data['description_ur'] ?? null),
-                'description_ps' => $this->nullableTrim($data['description_ps'] ?? null),
+                // Preserve existing descriptions when the caller did not send
+                // the field at all (audit finding B1: same wipe as occupations
+                // had — updateOccupation was fixed, updateCategory was not).
+                'description_en' => array_key_exists('description_en', $data) ? $this->nullableTrim($data['description_en']) : $category->description_en,
+                'description_ur' => array_key_exists('description_ur', $data) ? $this->nullableTrim($data['description_ur']) : $category->description_ur,
+                'description_ps' => array_key_exists('description_ps', $data) ? $this->nullableTrim($data['description_ps']) : $category->description_ps,
                 'icon' => $this->nullableTrim($data['icon'] ?? null),
                 'sort_order' => (int) ($data['sort_order'] ?? 0),
                 'is_active' => (bool) ($data['is_active'] ?? $category->is_active),

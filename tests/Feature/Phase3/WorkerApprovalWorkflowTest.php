@@ -7,14 +7,11 @@ use App\Enums\WorkerVerificationStatus;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\WorkerProfile;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class WorkerApprovalWorkflowTest extends TestCase
 {
-    use DatabaseTransactions;
-
     protected function setUp(): void
     {
         parent::setUp();

@@ -5,15 +5,12 @@ namespace Tests\Feature\Phase2;
 use App\Models\Occupation;
 use App\Models\OccupationCategory;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class OccupationCatalogTest extends TestCase
 {
-    use DatabaseTransactions;
-
     protected function setUp(): void
     {
         parent::setUp();
