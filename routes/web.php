@@ -6,14 +6,32 @@ use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\OccupationCategoryController;
 use App\Http\Controllers\Admin\OccupationController;
 use App\Http\Controllers\Admin\WorkerController;
+use App\Http\Controllers\Public\CategoriesController;
+use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\OccupationsController;
+use App\Http\Controllers\Public\StaticController;
+use App\Http\Controllers\Public\WorkersController as PublicWorkersController;
 use App\Http\Controllers\Worker\ProfileController as WorkerProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Home');
-})->name('home');
+// Public website (Phase 4). All of these serve published workers only;
+// privacy is enforced in the controllers via WorkerDirectoryService.
+Route::get('/', HomeController::class)->name('home');
+
+Route::get('/workers', [PublicWorkersController::class, 'index'])->name('workers.index');
+Route::get('/workers/{worker}', [PublicWorkersController::class, 'show'])->name('workers.show');
+
+Route::get('/categories', [CategoriesController::class, 'index'])->name('categories.index');
+Route::get('/categories/{category}', [CategoriesController::class, 'show'])->name('categories.show');
+
+Route::get('/occupations/{occupation}', [OccupationsController::class, 'show'])->name('occupations.show');
+
+Route::get('/about', [StaticController::class, 'about'])->name('about');
+Route::get('/contact', [StaticController::class, 'contact'])->name('contact');
+Route::get('/privacy', [StaticController::class, 'privacy'])->name('privacy');
+Route::get('/terms', [StaticController::class, 'terms'])->name('terms');
 
 Route::post('/locale', function (Request $request) {
     $supported = array_keys(config('branding.locales', ['en' => []]));

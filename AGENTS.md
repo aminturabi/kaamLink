@@ -6,7 +6,7 @@
 - **Workspace**: `d:\Projects\LocalServices`
 
 ## Technology Stack
-- **Backend**: Laravel 13, PHP 8.3+, MySQL 8, Laravel Fortify, Spatie Laravel Permission
+- **Backend**: Laravel 13, PHP 8.4+, MySQL 8, Laravel Fortify, Spatie Laravel Permission
 - **Frontend**: React 19, Inertia.js 3 (`@inertiajs/react`, `@inertiajs/vite`), TypeScript, Tailwind CSS 4, shadcn/ui
 - **Languages**: English (`en`, LTR), Urdu (`ur`, RTL), Pashto (`ps`, RTL)
 

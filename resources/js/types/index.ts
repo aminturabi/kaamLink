@@ -69,3 +69,62 @@ export function localizedName(item: LocalizedNamed, locale: LocaleCode): string 
     if (locale === 'ps') return item.name_ps || item.name_ur || item.name_en;
     return item.name_en;
 }
+
+// Public website (Phase 4). These shapes come only from
+// WorkerProfile::toPublicArray() — they never contain phone, email,
+// addresses, or verification documents.
+export interface PublicOccupationRef {
+    id: number;
+    slug: string;
+    name: string;
+    is_primary: boolean;
+}
+
+export interface PublicLocationRef {
+    id: number;
+    slug: string;
+    name: string;
+    type: string;
+    is_primary: boolean;
+}
+
+export interface PublicWorker {
+    id: number;
+    display_name: string;
+    headline: string | null;
+    bio: string | null;
+    experience_years: number;
+    availability_status: string;
+    average_rating: string;
+    total_completed_jobs: number;
+    occupations: PublicOccupationRef[];
+    locations: PublicLocationRef[];
+}
+
+export interface PublicCategory {
+    id: number;
+    slug: string;
+    name: string;
+    description?: string | null;
+    icon?: string | null;
+    occupations_count?: number;
+    published_workers_count?: number;
+}
+
+export interface PublicOccupation {
+    id: number;
+    slug: string;
+    name: string;
+    description?: string | null;
+    is_featured?: boolean;
+    published_workers_count?: number;
+    category?: { id: number; slug: string; name: string } | null;
+}
+
+export interface PublicLocation {
+    id: number;
+    slug: string;
+    name: string;
+    type: string;
+    published_workers_count?: number;
+}
