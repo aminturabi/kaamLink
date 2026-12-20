@@ -4,15 +4,12 @@ namespace Tests\Feature\Phase2;
 
 use App\Models\Location;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class LocationManagementTest extends TestCase
 {
-    use DatabaseTransactions;
-
     protected function setUp(): void
     {
         parent::setUp();

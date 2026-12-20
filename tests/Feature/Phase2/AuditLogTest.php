@@ -6,15 +6,12 @@ use App\Models\AuditLog;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\AuditLogger;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use LogicException;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class AuditLogTest extends TestCase
 {
-    use DatabaseTransactions;
-
     protected function setUp(): void
     {
         parent::setUp();

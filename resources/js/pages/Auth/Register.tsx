@@ -14,6 +14,7 @@ export default function Register() {
         email: '',
         password: '',
         password_confirmation: '',
+        role: 'customer',
     });
 
     const submit = (e: FormEvent) => {
@@ -57,6 +58,20 @@ export default function Register() {
                                     onChange={(e) => setData('email', e.target.value)}
                                 />
                                 {errors.email && <p className="text-xs text-red-600">{errors.email}</p>}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="role">{t('auth.role', 'Account Type')}</Label>
+                                <select
+                                    id="role"
+                                    value={data.role}
+                                    onChange={(e) => setData('role', e.target.value)}
+                                    className="h-10 w-full rounded-lg border border-[#64748B]/30 bg-white px-3 text-sm text-[#142B45]"
+                                >
+                                    <option value="customer">{t('auth.role_customer', 'Customer - I need services')}</option>
+                                    <option value="worker">{t('auth.role_worker', 'Worker - I offer services')}</option>
+                                </select>
+                                {errors.role && <p className="text-xs text-red-600">{errors.role}</p>}
                             </div>
 
                             <div className="space-y-1.5">
