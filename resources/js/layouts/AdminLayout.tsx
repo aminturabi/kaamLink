@@ -2,6 +2,8 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import {
     Briefcase,
+    CalendarCheck,
+    ClipboardList,
     FolderKanban,
     LayoutDashboard,
     LogOut,
@@ -59,6 +61,18 @@ export function AdminLayout({ children }: PropsWithChildren) {
             href: '/admin/workers',
             icon: Users,
             show: can('workers.verify'),
+        },
+        {
+            label: t('admin.nav.requests'),
+            href: '/admin/requests',
+            icon: ClipboardList,
+            show: can('bookings.manage'),
+        },
+        {
+            label: t('admin.nav.bookings'),
+            href: '/admin/bookings',
+            icon: CalendarCheck,
+            show: can('bookings.manage'),
         },
         {
             label: t('admin.nav.audit_logs'),

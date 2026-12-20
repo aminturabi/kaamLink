@@ -2,16 +2,22 @@
 
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\OccupationCategoryController;
 use App\Http\Controllers\Admin\OccupationController;
+use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
 use App\Http\Controllers\Admin\WorkerController;
+use App\Http\Controllers\Customer\BookingController as CustomerBookingController;
+use App\Http\Controllers\Customer\ServiceRequestController as CustomerServiceRequestController;
 use App\Http\Controllers\Public\CategoriesController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\OccupationsController;
 use App\Http\Controllers\Public\StaticController;
 use App\Http\Controllers\Public\WorkersController as PublicWorkersController;
+use App\Http\Controllers\Worker\BookingController as WorkerBookingController;
 use App\Http\Controllers\Worker\ProfileController as WorkerProfileController;
+use App\Http\Controllers\Worker\ServiceRequestController as WorkerServiceRequestController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -62,7 +68,45 @@ Route::middleware(['auth'])->group(function () {
             'roles' => $user->getRoleNames()->values()->all(),
         ]);
     })->name('dashboard');
+
+    // Customer — service requests & bookings (Phase 5). Any authenticated
+    // user acts as a customer for their own requests; ownership is enforced
+    // by policies + BookingService on every route.
+    Route::get('/requests', [CustomerServiceRequestController::class, 'index'])->name('requests.index');
+    Route::get('/requests/create', [CustomerServiceRequestController::class, 'create'])->name('requests.create');
+    Route::post('/requests', [CustomerServiceRequestController::class, 'store'])->name('requests.store');
+    Route::get('/requests/{serviceRequest}', [CustomerServiceRequestController::class, 'show'])->name('requests.show');
+    Route::patch('/requests/{serviceRequest}/cancel', [CustomerServiceRequestController::class, 'cancel'])->name('requests.cancel');
+    Route::get('/requests/{serviceRequest}/attachments/{attachment}/download', [CustomerServiceRequestController::class, 'downloadAttachment'])->name('requests.attachments.download');
+
+    Route::get('/bookings', [CustomerBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show'])->name('bookings.show');
+    Route::patch('/bookings/{booking}/confirm', [CustomerBookingController::class, 'confirm'])->name('bookings.confirm');
+    Route::patch('/bookings/{booking}/confirm-completed', [CustomerBookingController::class, 'confirmCompleted'])->name('bookings.confirm-completed');
+    Route::patch('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::patch('/bookings/{booking}/dispute', [CustomerBookingController::class, 'dispute'])->name('bookings.dispute');
 });
+
+Route::middleware(['auth', 'role:worker'])
+    ->prefix('worker')
+    ->name('worker.')
+    ->group(function () {
+        // Worker — incoming service requests (Phase 5).
+        Route::get('/requests', [WorkerServiceRequestController::class, 'index'])->name('requests.index');
+        Route::get('/requests/{serviceRequest}', [WorkerServiceRequestController::class, 'show'])->name('requests.show');
+        Route::post('/requests/{serviceRequest}/accept', [WorkerServiceRequestController::class, 'accept'])->name('requests.accept');
+        Route::post('/requests/{serviceRequest}/decline', [WorkerServiceRequestController::class, 'decline'])->name('requests.decline');
+
+        // Worker — assigned bookings (Phase 5).
+        Route::get('/bookings', [WorkerBookingController::class, 'index'])->name('bookings.index');
+        Route::get('/bookings/{booking}', [WorkerBookingController::class, 'show'])->name('bookings.show');
+        Route::patch('/bookings/{booking}/accept', [WorkerBookingController::class, 'accept'])->name('bookings.accept');
+        Route::patch('/bookings/{booking}/decline', [WorkerBookingController::class, 'decline'])->name('bookings.decline');
+        Route::patch('/bookings/{booking}/start', [WorkerBookingController::class, 'start'])->name('bookings.start');
+        Route::patch('/bookings/{booking}/complete', [WorkerBookingController::class, 'complete'])->name('bookings.complete');
+        Route::patch('/bookings/{booking}/cancel', [WorkerBookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::patch('/bookings/{booking}/dispute', [WorkerBookingController::class, 'dispute'])->name('bookings.dispute');
+    });
 
 Route::middleware(['auth', 'role:worker'])
     ->prefix('worker')
@@ -116,6 +160,19 @@ Route::middleware(['auth', 'role_or_permission:super_admin|admin_staff|locations
             Route::patch('/workers/{worker}/unpublish', [WorkerController::class, 'unpublish'])->name('workers.unpublish');
             Route::get('/workers/{worker}/documents/{document}/download', [WorkerController::class, 'downloadDocument'])->name('workers.documents.download');
             Route::patch('/workers/{worker}/documents/{document}/review', [WorkerController::class, 'reviewDocument'])->name('workers.documents.review');
+        });
+
+        Route::middleware('permission:bookings.manage')->group(function () {
+            Route::get('/requests', [AdminServiceRequestController::class, 'index'])->name('requests.index');
+            Route::get('/requests/{serviceRequest}', [AdminServiceRequestController::class, 'show'])->name('requests.show');
+            Route::post('/requests/{serviceRequest}/assign', [AdminServiceRequestController::class, 'assign'])->name('requests.assign');
+            Route::get('/requests/{serviceRequest}/attachments/{attachment}/download', [AdminServiceRequestController::class, 'downloadAttachment'])->name('requests.attachments.download');
+
+            Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+            Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
+            Route::post('/bookings/{booking}/reassign', [AdminBookingController::class, 'reassign'])->name('bookings.reassign');
+            Route::patch('/bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::patch('/bookings/{booking}/resolve-dispute', [AdminBookingController::class, 'resolveDispute'])->name('bookings.resolve-dispute');
         });
 
         Route::middleware('role_or_permission:super_admin|reports.view')->group(function () {

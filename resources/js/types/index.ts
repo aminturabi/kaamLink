@@ -128,3 +128,67 @@ export interface PublicLocation {
     type: string;
     published_workers_count?: number;
 }
+
+// Phase 5 — Service Requests & Bookings. These shapes come only from the
+// viewer-scoped DTOs (ServiceRequest::toArrayFor / Booking::toArrayFor):
+// address and phone/email are present only when the viewer is allowed to
+// see them, otherwise null.
+export interface ServiceRequestItem {
+    id: number;
+    request_number: string;
+    title: string;
+    description: string;
+    status: string;
+    preferred_date: string | null;
+    preferred_time_slot: string | null;
+    occupation: { id: number; name: string } | null;
+    location: { id: number; name: string } | null;
+    preferred_worker: { id: number; display_name: string } | null;
+    address_summary: string | null;
+    customer: { name: string; phone: string | null; email: string | null } | null;
+    has_attachments: boolean | null;
+    created_at: string | null;
+}
+
+export interface BookingItem {
+    id: number;
+    booking_number: string;
+    status: string;
+    scheduled_at: string | null;
+    quoted_amount: string | null;
+    final_amount: string | null;
+    customer_notes: string | null;
+    admin_notes: string | null;
+    completed_at: string | null;
+    cancelled_at: string | null;
+    cancellation_reason: string | null;
+    occupation: { id: number; name: string } | null;
+    location: { id: number; name: string } | null;
+    customer: { id: number; name: string; phone: string | null; email: string | null } | null;
+    worker: { id: number; display_name: string; phone: string | null; email: string | null } | null;
+    service_request: {
+        id: number;
+        request_number: string;
+        title: string;
+        description: string;
+        address_summary: string | null;
+    } | null;
+    created_at: string | null;
+}
+
+export interface BookingHistoryItem {
+    id: number;
+    from_status: string | null;
+    to_status: string;
+    changed_by: string | null;
+    note: string | null;
+    created_at: string | null;
+}
+
+export interface RequestAttachmentItem {
+    id: number;
+    original_name: string;
+    mime_type: string;
+    size_kb: number;
+    created_at: string | null;
+}
