@@ -26,6 +26,18 @@ export function AppLayout({ children }: PropsWithChildren) {
                             <BrandLogo />
                         </Link>
 
+                        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href="/workers">{t('nav.workers')}</Link>
+                            </Button>
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href="/categories">{t('nav.categories')}</Link>
+                            </Button>
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href="/about">{t('nav.about')}</Link>
+                            </Button>
+                        </nav>
+
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <LanguageSwitcher />
 
@@ -60,11 +72,33 @@ export function AppLayout({ children }: PropsWithChildren) {
                 <main className="flex-1">{children}</main>
 
                 <footer className="border-t border-[#64748B]/20 bg-white">
-                    <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-[#64748B] sm:flex-row sm:px-6 lg:px-8">
-                        <BrandLogo compact showTagline />
-                        <p>
-                            © {new Date().getFullYear()} {brand.name} ({brand.name_ur}). {t('footer.rights')}
-                        </p>
+                    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-xs text-[#64748B] sm:px-6 lg:px-8">
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                            <Link href="/workers" className="hover:text-[#142B45]">
+                                {t('nav.workers')}
+                            </Link>
+                            <Link href="/categories" className="hover:text-[#142B45]">
+                                {t('nav.categories')}
+                            </Link>
+                            <Link href="/about" className="hover:text-[#142B45]">
+                                {t('nav.about')}
+                            </Link>
+                            <Link href="/contact" className="hover:text-[#142B45]">
+                                {t('nav.contact')}
+                            </Link>
+                            <Link href="/privacy" className="hover:text-[#142B45]">
+                                {t('nav.privacy')}
+                            </Link>
+                            <Link href="/terms" className="hover:text-[#142B45]">
+                                {t('nav.terms')}
+                            </Link>
+                        </div>
+                        <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
+                            <BrandLogo compact showTagline />
+                            <p>
+                                © {new Date().getFullYear()} {brand.name} ({brand.name_ur}). {t('footer.rights')}
+                            </p>
+                        </div>
                     </div>
                 </footer>
             </div>

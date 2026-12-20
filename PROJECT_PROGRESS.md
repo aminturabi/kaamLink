@@ -1,8 +1,8 @@
 # PROJECT_PROGRESS.md — KaamLink (کام لنک)
 
-**Current Phase**: Phase 3 — Worker Registration, Verification & Admin Review
-**Overall Status**: Phase 3 Implemented on branch `phase-3-worker-onboarding-verification` — Code-verified by reading, tests NOT yet executed anywhere
-**Last Updated**: 2026-12-19
+**Current Phase**: Phase 4 — Public Website & Worker Discovery
+**Overall Status**: Phase 4 Implemented on branch `phase-4-public-website-worker-discovery` — **Verified: 61/61 tests pass (541 assertions), TypeScript clean, Vite build clean (Linux VM, 20 Dec 2026, see Verification Results). Not yet merged to `main`.**
+**Last Updated**: 2026-12-20
 
 ---
 
@@ -13,9 +13,17 @@
 | Phase 0 | Environment Inspection, Planning & Validation | **Complete** | All 6 planning docs verified; full audit returned 2026-12-19 |
 | Phase 1 | Initialization, Branding, i18n/RTL & Auth | **Complete** | `kaamlink_dev` migrated & seeded; Super Admin (`id=1`) verified |
 | Phase 2 | Core Database, Locations, Occupations & Admin Management | **Complete** | 5 migrations (Batch 2), 6 models, 4 enums, 3 services, 5 policies, 6 FormRequests, 6 admin controllers, 7 admin React pages. Test count corrected: **12 Phase 2 tests** (20 total incl. Phase 1 + examples) |
-| Phase 3 | Worker Registration, Verification & Admin Review | **Implemented — Pending Test/Build Verification** | Code verified by reading on 2026-12-19 (see below). Test-isolation fix + B1 category fix applied on this branch. Tests/builds NOT yet executed in the VM (no PHP there) or on Amin's Windows PC. Do NOT merge to `main` until the Windows verification below passes. |
-| Phase 4 | Public Website, Worker Discovery, Service Requests & Bookings | Pending | Repo-docs numbering; in the Grand Master Prompt this splits into Phase 4 (public/discovery), Phase 5 (requests/bookings), Phase 6 (comms/notifications). Awaiting explicit approval after Phase 3 verification passes. |
-| Phase 5 | Reviews, Complaints, Notifications, Reports & Hardening | Pending | Repo-docs numbering; in the Grand Master Prompt this is Phases 7-11. |
+| Phase 3 | Worker Registration, Verification & Admin Review | **Implemented — Verified 19 Dec 2026** | Code verified by reading + executed verification in Linux VM (see Verification Results): **35/35 tests pass (213 assertions), `tsc --noEmit` clean, Vite build clean**. Test-isolation fix + B1 category fix applied on this branch. Not yet merged to `main`. |
+| Phase 4 | Public Website & Worker Discovery | **Implemented — Verified 20 Dec 2026** | Homepage, worker directory + profile, category/occupation browsing, static pages, all on branch `phase-4-public-website-worker-discovery` (see Phase 4 section below). **61/61 tests pass (541 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
+| Phase 5 | Service Requests & Bookings | Pending | Grand Master Prompt Phase 5. Awaiting explicit approval after Phase 4. |
+| Phase 6 | Communication & Notifications | Pending | Grand Master Prompt Phase 6. |
+| Phase 7 | Reviews, Ratings & Complaints | Pending | Grand Master Prompt Phase 7. |
+| Phase 8 | Commission & Financial Settlements | Pending | Grand Master Prompt Phase 8. |
+| Phase 9 | Complete Admin Dashboard | Pending | Grand Master Prompt Phase 9. |
+| Phase 10 | Localization & Responsive UX | Pending | Grand Master Prompt Phase 10. |
+| Phase 11 | Security & Quality Assurance | Pending | Grand Master Prompt Phase 11. |
+| Phase 12 | Production Deployment | Pending | Grand Master Prompt Phase 12. |
+| Phase 13 | Future Enhancements (incl. Flutter apps) | Pending | Grand Master Prompt Phase 13. |
 
 ---
 
@@ -59,16 +67,39 @@ Verified by reading the branch code against Grand Master Prompt Part 6.5, Part 9
 
 ## Verification Results
 - **Phase 2 (previous, owner-verified locally)**: 20 passed, 154 assertions; TypeScript passed; Vite build passed.
-- **Phase 3**: **NOT EXECUTED YET — by anyone.** The Linux VM used for this work has no PHP, Composer, or MySQL (`php: command not found`, Node v24.22.1 only), and the work copy has no `vendor/` or `node_modules/`, so no test, typecheck, or build was run here and none was faked. Amin must run the verification below on his Windows PC, in `D:\Projects\LocalServices`, on the `phase-3-worker-onboarding-verification` branch:
-  1. Create the test database once (MySQL Workbench or a MySQL client as a user with CREATE DATABASE privilege):
-     `CREATE DATABASE kaamlink_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
-  2. `C:\tools\php.exe artisan migrate` (applies Batch 3 to `kaamlink_dev` only)
-  3. `C:\tools\php.exe artisan test` (expected: 35 tests — 20 Phase 1/2 + 15 Phase 3 — all on `kaamlink_test`, `kaamlink_dev` untouched)
-  4. `npm.cmd run typecheck`
-  5. `npm.cmd run build`
+- **Phase 3 — EXECUTED AND PASSED in the Linux VM, 19 Dec 2026 (Amin did not need to test on his PC).** Environment built from scratch in the VM: PHP 8.4.29 (Ondrej sury.org repo; Ubuntu 24.04 apt only has PHP 8.3, and the committed `composer.lock` needs PHP >= 8.4.1), MySQL 8.0.46 with throwaway local `kaamlink_dev` + `kaamlink_test` databases, Composer 2.11.4, Node v24.22.1. Test copy: `~/workspace/kaamlink-phase3-test/` (plain file copy of this branch, no code changes made).
+  - `php artisan migrate --force` on `kaamlink_dev`: all 13 migrations Ran, including Batch 3 `2026_12_08_000007_create_worker_verification_documents_table`. No `migrate:fresh`/`refresh`/`db:wipe` used.
+  - `php artisan test`: **35 passed, 0 failed (213 assertions), 4.15s, exit 0** — Phase 1 (6), Phase 2 (12), Phase 3 (15: WorkerOnboarding 6, WorkerApprovalWorkflow 6, VerificationDocument 3), plus 2 example tests. Tests ran on `kaamlink_test` via `RefreshDatabase` as designed; `kaamlink_dev` has 0 users afterwards, confirming the test-isolation fix works.
+  - `npm run typecheck` (`tsc --noEmit`): **passed, exit 0**.
+  - `npm run build` (Vite v8.4.1): **passed, exit 0**, 2813 modules transformed, built in 1.60s.
+  - No code fixes were needed — zero changes to the branch code. Nothing new to push; branch head remains `7fc561ad`.
+- **New finding (not a blocker for Phase 3, needs a decision):** the committed `composer.lock` requires PHP >= 8.4.1 (locked symfony 8.2), while `composer.json` says `"php": "^8.3"`. On any PHP 8.3 machine `composer install` fails with 17 platform problems. Amin's Windows PC has PHP 8.4.28, so it works there, but the project's stated "PHP 8.3+" is misleading. Recommend either bumping `composer.json` to `^8.4` or documenting PHP 8.4 as required. Not changed in this work — awaiting Amin's call.
+- Amin's Windows PC verification is now optional, not required: the same steps (`artisan migrate`, `artisan test`, `npm run typecheck`, `npm run build`) have already passed in the VM. If he still wants to run them locally, create `kaamlink_test` once first (`CREATE DATABASE kaamlink_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`), then run them on the `phase-3-worker-onboarding-verification` branch.
 - Known limitations: new Phase 3 UI strings use English fallbacks via `t(key, fallback)` and still need full Urdu/Pashto keys; the admin workers list does not yet link to the detail page (detail is reachable at `/admin/workers/{id}`); profile photo upload is not included in this phase; approved workers can edit their profile without re-review (see above); `LocationService::update` still wipes `name_ur`/`name_ps` when those keys are omitted by an API caller (the admin UI always sends them).
 
 ---
+
+## Phase 4 Completed Deliverables (20 Dec 2026)
+- **No new migrations.** Phase 4 uses the existing Phase 1–3 schema only.
+- **Public homepage (`GET /`, `HomeController`)**: hero with worker/service search (keyword + occupation + city), real DB stats (published workers, categories, occupations, locations — no fake numbers), popular categories and occupations ordered by real published-worker counts, featured verified workers (approved + published, best rated first), popular service locations, How KaamLink Works, Why Choose KaamLink, worker CTA. Empty states when nothing is published yet.
+- **Worker directory (`GET /workers`, `Public\WorkersController@index`)**: search by worker name, headline, bio, occupation name, occupation alias, or category name; filters for location (province/district/city/locality, including sub-areas), category, occupation, availability, minimum rating, minimum experience, verified status; sort by rating/experience/newest; pagination (12/page). Only approved + published workers with active user accounts, projected through `WorkerProfile::toPublicArray()` — never phone, email, address, or documents.
+- **Worker public profile (`GET /workers/{id}`)**: display name, headline, bio, occupations, service areas, experience, rating, completed jobs, availability, verification badge, related workers sharing an occupation. Unapproved, unpublished, rejected, suspended, or suspended-account workers return 404.
+- **Category browsing (`GET /categories`, `GET /categories/{slug}`)** and **occupation browsing (`GET /occupations/{slug}`)**: active categories/occupations only, workers listed under the same published-only privacy gate; unknown or inactive slugs return 404.
+- **Static pages**: About, Contact, Privacy Policy, Terms — localized headings; Contact invents no phone/email (directs visitors to register and use their dashboard).
+- **Shared search service**: `App\Services\WorkerDirectoryService` — one published-only query base used by homepage, directory, category, and occupation pages, with location-descendant expansion and validated filters.
+- **Localization**: 79 new `public.*` / `nav.*` keys in `lang/en.json` (216 keys) and `lang/ur.json` (216 keys, complete); `lang/ps.json` has 193 keys — short Pashto labels translated, 23 long paragraphs (How-it-works descriptions, About/Privacy/Terms bodies) fall back to English via `t(key, fallback)` and are listed as a known issue. RTL works via existing `AppLayout`/`DirectionProvider` + logical Tailwind utilities.
+- **PHP version fix**: `composer.json` `php` bumped `^8.3` → `^8.4` (the committed `composer.lock` already required >= 8.4.1); `composer update --lock` run — only the content-hash, the php constraint, and plugin-api-version changed, no package versions. `composer validate` now passes. Amin's PC has PHP 8.4.28, so this does not break him. `AGENTS.md` stack line updated to PHP 8.4+.
+- **Bug found and fixed by testing (Phase 4)**: the directory service's constrained eager load (`occupations:id,name_en,...`) omitted `is_active`, so `toPublicArray()` filtered out every occupation and location (null is falsy). Fixed by selecting `is_active` in the eager load. This was a real app bug, not a test bug.
+- **Tests added**: `tests/Feature/Phase4/` — `PublicHomepageTest` (4), `WorkerDirectoryTest` (7), `WorkerProfilePageTest` (5), `CategoryOccupationBrowsingTest` (5), `StaticPagesTest` (5 incl. data provider), plus `CreatesPublishedWorkers` trait. Total: 61 tests (35 old + 26 new), 541 assertions.
+
+## Verification Results (Phase 4 — executed in the Linux VM, 20 Dec 2026)
+- Environment rebuilt in the VM (PHP/MySQL did not persist across the restart): PHP 8.4.29 (sury.org), Composer 2.11-dev, MySQL 8.0.46 with throwaway local `kaamlink_dev` + `kaamlink_test`, Node v24.22.1. Test copy: `~/workspace/kaamlink-phase4-work/` (plain file copy of the Phase 3 branch + Phase 4 work; no code executed from a git checkout).
+- `php artisan migrate --force` on `kaamlink_dev`: all 13 migrations Ran (no new migrations in Phase 4). No `migrate:fresh`/`refresh`/`db:wipe` used.
+- `php artisan test`: **61 passed, 0 failed (541 assertions), ~6s, exit 0** — Phase 1 (6), Phase 2 (12), Phase 3 (15), Phase 4 (26), plus 2 example tests. Tests ran on `kaamlink_test` via `RefreshDatabase`; `kaamlink_dev` has 0 users afterwards.
+- `npm run typecheck` (`tsc --noEmit`): **passed, exit 0**.
+- `npm run build` (Vite): **passed, exit 0**, built in ~2s.
+- Failures found and fixed during this run (all in the work copy, none in production data): (1) test-helper hardcoded phone collided with the users unique phone constraint — fixed with unique generated phones; (2) the `is_active` eager-load bug above — fixed in `WorkerDirectoryService`.
+- Known limitations: 23 long Pashto strings fall back to English; admin workers list still does not link to the detail page (pre-existing); no profile photo upload (pre-existing); approved workers can edit their profile without re-review (pre-existing); `LocationService::update` still wipes `name_ur`/`name_ps` when omitted by an API caller (pre-existing); the VM's PHP/MySQL install may not persist across restarts — the authoritative record is this report plus the test run above.
 
 ## Commands to Run the Application
 - **Backend**: `C:\tools\php.exe artisan serve`
@@ -83,4 +114,4 @@ Verified by reading the branch code against Grand Master Prompt Part 6.5, Part 9
 - **Authoritative Seed Datasets (Not Fabricated)**:
   - Verified Pakistani administrative locations dataset for launch areas.
   - Original 12-category / 156-entry occupation catalogue (ready to import/normalize without code changes via `OccupationCatalogService` & `occupation_aliases`).
-- **Next Recommended Phase**: **Phase 4 — Public Website & Worker Discovery** (awaiting explicit approval after Phase 3 local verification passes). Do NOT start Phase 4 before that verification.
+- **Next Recommended Phase**: **Phase 5 — Service Requests & Bookings** (Grand Master Prompt Phase 5). Do NOT start Phase 5 without Amin's explicit approval. A merge of the Phase 3 branch to `main`, and then of the Phase 4 branch, is also still pending his approval — Phase 4 was built on top of the Phase 3 branch, so merge Phase 3 first, then Phase 4.
