@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Booking extends Model
@@ -95,6 +96,11 @@ class Booking extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(BookingAssignment::class, 'booking_id')->latest('created_at');
+    }
+
+    public function conversation(): HasOne
+    {
+        return $this->hasOne(Conversation::class, 'booking_id');
     }
 
     public function scopeForCustomer(Builder $query, int $customerId): Builder

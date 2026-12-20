@@ -27,6 +27,8 @@ export interface AuthUser {
     preferred_locale: LocaleCode;
     roles: string[];
     permissions: string[];
+    // Phase 6: unread database-notification count for the bell.
+    unread_notifications_count?: number;
 }
 
 export interface SharedPageProps {
@@ -191,4 +193,35 @@ export interface RequestAttachmentItem {
     mime_type: string;
     size_kb: number;
     created_at: string | null;
+}
+
+// Phase 6 — Communication & Notifications. Notification payloads carry
+// translation keys + safe identifiers only (never phone/email/address).
+export interface NotificationItem {
+    id: string;
+    kind: string;
+    title_key: string;
+    body_key: string;
+    params: Record<string, string | number | null>;
+    target_type: string | null;
+    target_id: number | null;
+    booking_number: string | null;
+    request_number: string | null;
+    read_at: string | null;
+    created_at: string | null;
+}
+
+export interface MessageItem {
+    id: number;
+    sender_id: number;
+    sender_name: string | null;
+    sender_role: 'customer' | 'worker';
+    body: string;
+    read_at: string | null;
+    created_at: string | null;
+}
+
+export interface ConversationInfo {
+    id: number;
+    can_send: boolean;
 }

@@ -45,6 +45,8 @@ class HandleInertiaRequests extends Middleware
                     'preferred_locale' => $user->preferred_locale ?? $locale,
                     'roles' => $user->getRoleNames()->values()->all(),
                     'permissions' => $user->getAllPermissions()->pluck('name')->values()->all(),
+                    // Phase 6: unread database-notification count for the bell.
+                    'unread_notifications_count' => $user->unreadNotifications()->count(),
                 ] : null,
             ],
             'flash' => [

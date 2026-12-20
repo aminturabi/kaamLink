@@ -8,8 +8,10 @@ use App\Http\Controllers\Admin\OccupationCategoryController;
 use App\Http\Controllers\Admin\OccupationController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
 use App\Http\Controllers\Admin\WorkerController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\Customer\BookingController as CustomerBookingController;
 use App\Http\Controllers\Customer\ServiceRequestController as CustomerServiceRequestController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoriesController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\OccupationsController;
@@ -85,6 +87,18 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/bookings/{booking}/confirm-completed', [CustomerBookingController::class, 'confirmCompleted'])->name('bookings.confirm-completed');
     Route::patch('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel'])->name('bookings.cancel');
     Route::patch('/bookings/{booking}/dispute', [CustomerBookingController::class, 'dispute'])->name('bookings.dispute');
+
+    // Phase 6 — Communication & Notifications. The conversation routes
+    // live on the booking itself (no open chat, no chat without a
+    // booking); any participant — customer or assigned worker — uses
+    // the same URLs, and access is enforced by the controller/policy.
+    Route::get('/bookings/{booking}/conversation', [ConversationController::class, 'show'])->name('bookings.conversation');
+    Route::post('/bookings/{booking}/messages', [ConversationController::class, 'store'])->name('bookings.messages.store');
+
+    // Phase 6 — notification centre (own notifications only).
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 });
 
 Route::middleware(['auth', 'role:worker'])
@@ -173,6 +187,9 @@ Route::middleware(['auth', 'role_or_permission:super_admin|admin_staff|locations
             Route::post('/bookings/{booking}/reassign', [AdminBookingController::class, 'reassign'])->name('bookings.reassign');
             Route::patch('/bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
             Route::patch('/bookings/{booking}/resolve-dispute', [AdminBookingController::class, 'resolveDispute'])->name('bookings.resolve-dispute');
+            // Phase 6 — admin moderation view of a booking conversation
+            // (read-only, audit-logged; admins never send messages).
+            Route::get('/bookings/{booking}/conversation', [ConversationController::class, 'moderate'])->name('bookings.conversation');
         });
 
         Route::middleware('role_or_permission:super_admin|reports.view')->group(function () {

@@ -1,7 +1,7 @@
 # PROJECT_PROGRESS.md — KaamLink (کام لنک)
 
-**Current Phase**: Phase 5 — Service Requests & Bookings
-**Overall Status**: Phase 5 Implemented on branch `phase-5-service-requests-bookings` — **Verified: 105/105 tests pass (799 assertions), TypeScript clean, Vite build clean (Linux VM, 20 Dec 2026, see Verification Results). Not yet merged to `main`.**
+**Current Phase**: Phase 6 — Communication & Notifications
+**Overall Status**: Phase 6 Implemented on branch `phase-6-communication-notifications` — **Verified: 132/132 tests pass (984 assertions), TypeScript clean, Vite build clean (Linux VM, 20 Dec 2026, see Verification Results). Not yet merged to `main`.**
 **Last Updated**: 2026-12-20
 
 ---
@@ -16,7 +16,7 @@
 | Phase 3 | Worker Registration, Verification & Admin Review | **Implemented — Verified 19 Dec 2026** | Code verified by reading + executed verification in Linux VM (see Verification Results): **35/35 tests pass (213 assertions), `tsc --noEmit` clean, Vite build clean**. Test-isolation fix + B1 category fix applied on this branch. Not yet merged to `main`. |
 | Phase 4 | Public Website & Worker Discovery | **Implemented — Verified 20 Dec 2026** | Homepage, worker directory + profile, category/occupation browsing, static pages, all on branch `phase-4-public-website-worker-discovery` (see Phase 4 section below). **61/61 tests pass (541 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
 | Phase 5 | Service Requests & Bookings | **Implemented — Verified 20 Dec 2026** | Full request/booking lifecycle, server-enforced transitions, admin assign/reassign, privacy-gated DTOs, all on branch `phase-5-service-requests-bookings` (see Phase 5 section below). **105/105 tests pass (799 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
-| Phase 6 | Communication & Notifications | Pending | Grand Master Prompt Phase 6. |
+| Phase 6 | Communication & Notifications | **Implemented — Verified 20 Dec 2026** | Database notifications wired into BookingService, in-app booking messaging, notification centre + bell, all on branch `phase-6-communication-notifications` (see Phase 6 section below). **132/132 tests pass (984 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
 | Phase 7 | Reviews, Ratings & Complaints | Pending | Grand Master Prompt Phase 7. |
 | Phase 8 | Commission & Financial Settlements | Pending | Grand Master Prompt Phase 8. |
 | Phase 9 | Complete Admin Dashboard | Pending | Grand Master Prompt Phase 9. |
@@ -145,6 +145,53 @@ Base: `main` head `4ee4005` (Phases 1–4 merged, 61 tests). Work copy `~/worksp
   - `scheduled_at` is derived from `preferred_date` + time slot (morning 09:00, afternoon 14:00, evening 17:00, any 10:00); there is no free-form time picker yet.
   - Pre-existing (not Phase 5): 23 long Pashto strings from Phase 4 still fall back to English; admin workers list still does not link to the detail page; no profile photo upload; approved workers can edit their profile without re-review; `LocationService::update` still wipes `name_ur`/`name_ps` when omitted by an API caller; the VM's PHP/MySQL install may not persist across restarts.
 
+## Phase 6 Completed Deliverables (20 Dec 2026)
+Base: `main` head `5f71521` (Phases 1–5 merged, 105 tests). Work copy `~/workspace/kaamlink-phase6-work/` (plain file copy of `~/workspace/kaamlink-phase5-work/`, whose content is the merged main content; no code executed from a git checkout). Branch: `phase-6-communication-notifications`. Do NOT merge to `main` without Amin's approval; do NOT start Phase 7.
+- **Numbering note**: `DEVELOPMENT_ROADMAP.md` still lists Phase 5 as "Trust, Notifications, Reports & Security Hardening" and has no Communication & Notifications phase — it is stale relative to the Grand Master Prompt numbering, which this file follows (Phase 5 = Service Requests & Bookings, Phase 6 = Communication & Notifications, Phase 7 = Reviews/Ratings/Complaints, Phase 8 = Commission). The roadmap file was not rewritten in this phase; it needs a numbering pass before Phase 7.
+- **Migrations (3 new, incremental only; 19 → 22 total)**:
+  - `2026_12_20_000007_create_notifications_table` — Laravel's standard `notifications` table (uuid id, morphs notifiable, data, read_at).
+  - `2026_12_20_000008_create_conversations_table` — `conversations` (`booking_id` unique FK, `customer_id` FK, `worker_profile_id` nullable FK).
+  - `2026_12_20_000009_create_messages_table` — `messages` (`conversation_id` FK cascade, `sender_id` FK, `body`, `read_at`).
+- **Notifications (database channel only — no SMS, no push, no real email provider configured)**:
+  - `App\Notifications\KaamLinkNotification` — one generic notification class, `via()` returns `['database']` only. Payloads carry translation keys (`title_key`/`body_key`), safe identifiers (booking/request numbers, status, display names) and a target (booking/request + id) — never phone, email, or address (test asserts the payload contains none of them).
+  - `App\Services\NotificationService` — the single place that decides who gets notified. Wired into `BookingService` (the lifecycle choke point) so a status change cannot happen without its notification, inside the same transaction (a rolled-back change leaves no notification behind):
+    - Request created → the selected worker, or every published worker whose active occupations AND locations match the request.
+    - Worker accepted/declined a request → the customer (`request_accepted` / `request_declined`).
+    - Booking status changed → the other participant; when an admin acts, BOTH participants (covers admin cancel and dispute resolution).
+    - Admin assigned/reassigned → customer + new worker (`worker_assigned`); on reassign the previous worker is told they were moved off (`worker_reassigned_away`).
+    - New message → the other participant (`message_received`).
+  - `NotificationController` (`GET /notifications`, `PATCH /notifications/{id}/read`, `POST /notifications/read-all`) — every query is scoped to the logged-in user; marking another user's notification read returns 404. Unread count is shared on every Inertia response (`auth.user.unread_notifications_count`) for the bell.
+- **In-app messaging (one conversation per booking)**:
+  - Models `Conversation` (`forBooking()` lazy creation, `isParticipant`/`canSend`/`otherParticipant`) and `Message` (viewer-scoped `toArrayFor()` — sender name + role only, never contact data); factories for both.
+  - `App\Services\MessagingService` — `sendMessage()` (participants only, blocked on cancelled/declined bookings, 1–2000 chars, notifies the other participant) and `markReadFor()` (viewing marks the other side's messages read; admin views never mark read).
+  - `ConversationPolicy` — view = customer / currently assigned worker / admin (moderation); send = participants only, never on cancelled/declined bookings.
+  - `ConversationController` — participant view `GET /bookings/{booking}/conversation` (messages oldest-first, 20/page, marks read) and send `POST /bookings/{booking}/messages`; admin moderation `GET /admin/bookings/{booking}/conversation` (read-only, audit-logged as `conversation.moderated_view`, never marks read, cannot send). The participant route returns 403 for an admin who is not a participant, so admin views always go through the audited route. There is no route to a conversation except through a booking id — no open chat, no chat without a booking.
+  - Reassignment: `BookingService::assignWorker` updates the conversation's `worker_profile_id` when one exists, so a reassigned-away worker immediately loses access (tested: 403 on view and send).
+- **Frontend (2 new pages + `NotificationBell` + types + links)**:
+  - `Notifications/Index` — user's notifications, unread count, mark-one-read (marks read then navigates to the booking/request/conversation), mark-all-read; body text is interpolated from stored params and the booking status is translated to the viewer's language.
+  - `Bookings/Conversation` — message thread (own messages end-aligned), send form when `can_send`, read-only moderator notice for admins; renders inside `AppLayout` for participants and `AdminLayout` for moderators.
+  - `NotificationBell` in `AppLayout` (authed users) and `AdminLayout`, with unread badge (capped at 99), plus a "Notifications" nav link in `AppLayout`.
+  - "Messages" card linking to the conversation added to customer `Bookings/Show`, worker `Worker/Bookings/Show`, and admin `Admin/Bookings/Show` (moderation link).
+  - Types: `NotificationItem`, `MessageItem`, `ConversationInfo`, `AuthUser.unread_notifications_count`.
+- **Localization**: 33 new `notifications.*` / `messages.*` / `nav.notifications` keys in `lang/en.json` (332 keys) and `lang/ur.json` (332 keys, complete); `lang/ps.json` (309 keys) uses the English text as fallback for all 33 new keys — Pashto translations for notification/message strings were not confidently known, listed as a known issue. RTL via existing layouts + logical utilities.
+- **Tests added**: `tests/Feature/Phase6/` — `BookingNotificationTest` (10), `MessagingAccessTest` (11), `NotificationCentreTest` (6), plus `CreatesPhase6Data` trait. Total: **132 tests (105 old + 27 new), 984 assertions**.
+- **Bug found and fixed by testing (Phase 6)**: `NotificationService::notifyRequestCreated` used `wherePivot('is_active', true)` inside `whereHas`, which generates invalid SQL (`` `pivot` = is_active ``, QueryException). Fixed by referencing the pivot table columns directly (`worker_occupations.is_active`, `worker_locations.is_active`). This was a real app bug, not a test bug.
+- **Explicitly NOT built (Phases 7–8)**: no reviews/complaints (Phase 7), no commission/payments (Phase 8), no SMS, no push notifications, no email sending beyond Laravel's existing log mailer in dev (no real mail provider configured). No message attachments (the spec does not require them).
+
+## Verification Results (Phase 6 — executed in the Linux VM, 20 Dec 2026)
+- Environment rebuilt in the VM (PHP/MySQL did not persist across the restart): PHP 8.4.28 (sury.org), Composer 2.11.4, MySQL 8.0.46 with throwaway local `kaamlink_dev` + `kaamlink_test`, Node v24.22.1. Test copy: `~/workspace/kaamlink-phase6-work/` (plain file copy of the Phase 5 work copy, which is the merged main content; no code executed from a git checkout).
+- Baseline note: the baseline suite was NOT re-run on the untouched copy before Phase 6 code changes in this run (the change work began while the environment was being rebuilt); the standing baseline is the Phase 5 verification on this exact base: **105 passed (799 assertions), 20 Dec 2026**. All 105 old tests pass again in the final run below, so no regression.
+- First test run after the changes: **82 passed, 50 failed**. 49 failures were a missing Vite manifest (`public/build` is excluded from the work copy) on every test that renders a full Inertia page — fixed by running `npm install` + `npm run build` in the work copy, which is a verification-environment step, not a code fix. The 50th failure was the real `wherePivot` bug above, fixed in `NotificationService`.
+- `php artisan migrate --force` on `kaamlink_dev`: all 22 migrations Ran (19 old + 3 new). No `migrate:fresh`/`refresh`/`db:wipe` used.
+- `php artisan test`: **132 passed, 0 failed (984 assertions), ~16s, exit 0** — Phase 1 (6), Phase 2 (12), Phase 3 (15), Phase 4 (26), Phase 5 (44), Phase 6 (27), plus 2 example tests. Tests ran on `kaamlink_test` via `RefreshDatabase`; `kaamlink_dev` has 0 users, 0 requests, 0 bookings, 0 notifications, 0 conversations, 0 messages afterwards.
+- `npm run typecheck` (`tsc --noEmit`): **passed, exit 0**.
+- `npm run build` (Vite): **passed, exit 0**, built in ~1s; `Notifications/Index` and `Bookings/Conversation` present in the build manifest.
+- Known issues / limitations (Phase 6):
+  - All 33 new Pashto strings use English fallback text; no confident Pashto translations were available for notification/message strings.
+  - A newly assigned worker can see the booking conversation's earlier messages (continuity for the customer, who does not have to repeat information); the messages contain no phone/email/address.
+  - `DEVELOPMENT_ROADMAP.md` phase numbering is stale vs the Grand Master Prompt (see numbering note above) — needs a numbering pass before Phase 7.
+  - Pre-existing (not Phase 6): 23 long Pashto strings from Phase 4 still fall back to English; admin workers list still does not link to the detail page; no profile photo upload; approved workers can edit their profile without re-review; `LocationService::update` still wipes `name_ur`/`name_ps` when omitted by an API caller; the VM's PHP/MySQL install may not persist across restarts.
+
 ## Commands to Run the Application
 - **Backend**: `C:\tools\php.exe artisan serve`
 - **Frontend (Dev)**: `npm.cmd run dev`
@@ -158,4 +205,4 @@ Base: `main` head `4ee4005` (Phases 1–4 merged, 61 tests). Work copy `~/worksp
 - **Authoritative Seed Datasets (Not Fabricated)**:
   - Verified Pakistani administrative locations dataset for launch areas.
   - Original 12-category / 156-entry occupation catalogue (ready to import/normalize without code changes via `OccupationCatalogService` & `occupation_aliases`).
-- **Next Recommended Phase**: **Phase 6 — Communication & Notifications** (Grand Master Prompt Phase 6). Do NOT start Phase 6 without Amin's explicit approval. A merge of the `phase-5-service-requests-bookings` branch to `main` is also pending his approval.
+- **Next Recommended Phase**: **Phase 7 — Reviews, Ratings & Complaints** (Grand Master Prompt Phase 7). Do NOT start Phase 7 without Amin's explicit approval. A merge of the `phase-6-communication-notifications` branch to `main` is also pending his approval.
