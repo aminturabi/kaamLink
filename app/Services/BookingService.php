@@ -39,12 +39,18 @@ use Illuminate\Validation\ValidationException;
  * a row lock on the service request. MySQL has no partial unique index,
  * so this is a service-level guard (see PROJECT_PROGRESS.md known issues).
  *
- * No commission, no payments, no reviews, no messaging in this phase.
- * Status changes are visible to the other party on their dashboard list.
+ * No commission, no payments, no reviews in this phase.
+ * Phase 6 adds database notifications (NotificationService) and
+ * in-app booking messaging (MessagingService): every status change
+ * notifies the other participant (both, when an admin acts), and
+ * every request/assignment event notifies its intended recipient.
  */
 class BookingService
 {
-    public function __construct(private readonly AuditLogger $auditLogger) {}
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly NotificationService $notifications,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -102,6 +108,10 @@ class BookingService
                 null,
                 ['request_number' => $request->request_number, 'occupation_id' => $request->occupation_id, 'status' => 'open']
             );
+
+            // Phase 6: the selected worker, or every matching published
+            // worker, is notified in the database (no SMS / email).
+            $this->notifications->notifyRequestCreated($request->fresh());
 
             return $request;
         });
@@ -214,6 +224,9 @@ class BookingService
                 ['booking_number' => $booking->booking_number, 'request_number' => $locked->request_number, 'status' => 'accepted']
             );
 
+            // Phase 6: the customer is told their request was accepted.
+            $this->notifications->notifyRequestAccepted($locked->fresh(), $worker);
+
             return $booking;
         });
     }
@@ -267,6 +280,12 @@ class BookingService
                         'notes' => $note,
                     ]
                 );
+
+                // Phase 6: the customer is told their request was
+                // declined. (When a pending booking was declined above,
+                // transitionBooking already notified the customer, so
+                // this runs only for the open-request path.)
+                $this->notifications->notifyRequestDeclined($locked->fresh(), $worker);
             }
 
             $this->auditLogger->record(
@@ -312,6 +331,7 @@ class BookingService
             }
 
             $booking = $locked->activeBooking();
+            $previousWorker = null;
 
             if ($booking !== null) {
                 if ($booking->status !== BookingStatus::Pending) {
@@ -324,11 +344,17 @@ class BookingService
                     return $booking;
                 }
 
+                // Phase 6: the worker being moved off loses access to
+                // the booking's conversation.
+                $previousWorker = $booking->workerProfile;
+
                 $booking->assignments()
                     ->where('status', BookingAssignmentStatus::Pending)
                     ->update(['status' => BookingAssignmentStatus::Reassigned]);
 
                 $booking->update(['worker_profile_id' => $worker->id]);
+
+                $booking->conversation?->update(['worker_profile_id' => $worker->id]);
 
                 BookingAssignment::create([
                     'booking_id' => $booking->id,
@@ -374,6 +400,10 @@ class BookingService
                 null,
                 ['booking_number' => $booking->booking_number, 'worker_profile_id' => $worker->id, 'request_number' => $locked->request_number]
             );
+
+            // Phase 6: customer + new worker are notified; on a
+            // reassign the previous worker is told they were moved off.
+            $this->notifications->notifyWorkerAssigned($booking->fresh(), $previousWorker);
 
             return $booking;
         });
@@ -445,6 +475,11 @@ class BookingService
                 ['status' => $from->value],
                 ['status' => $to->value, 'note' => $note]
             );
+
+            // Phase 6: the other participant is notified (both, when
+            // an admin made the change — e.g. admin cancel or dispute
+            // resolution). A status change cannot happen without this.
+            $this->notifications->notifyBookingStatusChanged($locked->fresh(), $from->value, $to->value, $actor);
 
             return $locked->fresh();
         });

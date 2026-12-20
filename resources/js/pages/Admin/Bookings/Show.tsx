@@ -110,6 +110,19 @@ export default function AdminBookingsShow({ booking, history, assignments, assig
 
                 <Card>
                     <CardHeader>
+                        <CardTitle>{t('messages.title')}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Button asChild variant="outline">
+                            <Link href={`/admin/bookings/${booking.id}/conversation`}>
+                                {t('messages.conversation')}
+                            </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
                         <CardTitle>{t('bookings.history')}</CardTitle>
                     </CardHeader>
                     <CardContent>

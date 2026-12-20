@@ -4,6 +4,7 @@ import type { PropsWithChildren } from 'react';
 import { useEffect } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { SharedPageProps } from '@/types';
@@ -41,10 +42,17 @@ export function AppLayout({ children }: PropsWithChildren) {
                                     <Link href="/requests">{t('nav.my_requests')}</Link>
                                 </Button>
                             )}
+                            {auth.user && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/notifications">{t('nav.notifications')}</Link>
+                                </Button>
+                            )}
                         </nav>
 
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <LanguageSwitcher />
+
+                            {auth.user && <NotificationBell />}
 
                             {auth.user ? (
                                 <>

@@ -17,6 +17,7 @@ import type { PropsWithChildren } from 'react';
 import { useEffect, useState } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { SharedPageProps } from '@/types';
@@ -173,6 +174,7 @@ export function AdminLayout({ children }: PropsWithChildren) {
 
                             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                                 <LanguageSwitcher />
+                                <NotificationBell />
                                 <span className="hidden text-xs font-medium text-[#64748B] sm:inline">
                                     {auth.user?.name}
                                 </span>

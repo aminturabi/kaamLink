@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\Conversation;
+use App\Models\Message;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Models\WorkerProfile;
+use App\Notifications\KaamLinkNotification;
+
+/**
+ * Phase 6 — Communication & Notifications.
+ *
+ * Single place that decides WHO gets notified about WHAT. Every call
+ * is made from inside BookingService / MessagingService transactions,
+ * so a notification is stored exactly when the event it describes is
+ * stored — a rolled-back status change never leaves a notification
+ * behind, and a status change can never happen without its
+ * notification.
+ *
+ * Privacy: payloads carry only booking/request numbers, statuses and
+ * display names. Phone, email and exact address are never included.
+ */
+class NotificationService
+{
+    /** New service request: the selected worker, or every matching published worker. */
+    public function notifyRequestCreated(ServiceRequest $request): void
+    {
+        $data = [
+            'title_key' => 'notifications.request_created_title',
+            'body_key' => 'notifications.request_created_body',
+            'params' => [
+                'request_number' => $request->request_number,
+                'title' => $request->title,
+            ],
+            'target_type' => 'request',
+            'target_id' => $request->id,
+            'service_request_id' => $request->id,
+            'request_number' => $request->request_number,
+        ];
+
+        if ($request->preferred_worker_profile_id !== null) {
+            $worker = WorkerProfile::with('user')->find($request->preferred_worker_profile_id);
+            $this->notifyUser($worker?->user, 'request_created', $data);
+
+            return;
+        }
+
+        // No preferred worker: every published worker whose active
+        // occupations AND active locations match the request. (The
+        // pivot column is referenced by table name here: wherePivot()
+        // does not work inside whereHas — it generates a bad query.)
+        $workers = WorkerProfile::published()
+            ->whereHas('occupations', fn ($q) => $q->where('occupations.id', $request->occupation_id)->where('worker_occupations.is_active', true))
+            ->whereHas('locations', fn ($q) => $q->where('locations.id', $request->location_id)->where('worker_locations.is_active', true))
+            ->with('user')
+            ->get();
+
+        foreach ($workers as $worker) {
+            $this->notifyUser($worker->user, 'request_created', $data);
+        }
+    }
+
+    /** A worker accepted an incoming request (to the customer). */
+    public function notifyRequestAccepted(ServiceRequest $request, WorkerProfile $worker): void
+    {
+        $this->notifyUser($request->customer, 'request_accepted', [
+            'title_key' => 'notifications.request_accepted_title',
+            'body_key' => 'notifications.request_accepted_body',
+            'params' => [
+                'request_number' => $request->request_number,
+                'worker_name' => $worker->display_name,
+            ],
+            'target_type' => 'request',
+            'target_id' => $request->id,
+            'service_request_id' => $request->id,
+            'request_number' => $request->request_number,
+        ]);
+    }
+
+    /** A worker declined an open request with no booking attached (to the customer). */
+    public function notifyRequestDeclined(ServiceRequest $request, WorkerProfile $worker): void
+    {
+        $this->notifyUser($request->customer, 'request_declined', [
+            'title_key' => 'notifications.request_declined_title',
+            'body_key' => 'notifications.request_declined_body',
+            'params' => [
+                'request_number' => $request->request_number,
+                'worker_name' => $worker->display_name,
+            ],
+            'target_type' => 'request',
+            'target_id' => $request->id,
+            'service_request_id' => $request->id,
+            'request_number' => $request->request_number,
+        ]);
+    }
+
+    /**
+     * A booking changed status. The other participant is notified;
+     * when an admin made the change, BOTH participants are notified
+     * (admin cancel / dispute resolution affects both sides).
+     * The actor is never notified about their own change.
+     */
+    public function notifyBookingStatusChanged(Booking $booking, string $from, string $to, User $actor): void
+    {
+        $data = [
+            'title_key' => 'notifications.booking_status_changed_title',
+            'body_key' => 'notifications.booking_status_changed_body',
+            'params' => [
+                'booking_number' => $booking->booking_number,
+                'status' => $to,
+            ],
+            'target_type' => 'booking',
+            'target_id' => $booking->id,
+            'booking_id' => $booking->id,
+            'booking_number' => $booking->booking_number,
+            'from_status' => $from,
+            'status' => $to,
+        ];
+
+        $recipients = [];
+
+        if ($actor->can('bookings.manage')) {
+            $recipients[] = $booking->customer;
+            $recipients[] = $booking->workerProfile?->user;
+        } elseif ($booking->isOwnedBy($actor)) {
+            $recipients[] = $booking->workerProfile?->user;
+        } elseif ($booking->isWorker($actor)) {
+            $recipients[] = $booking->customer;
+        }
+
+        foreach ($recipients as $recipient) {
+            if ($recipient !== null && $recipient->id !== $actor->id) {
+                $this->notifyUser($recipient, 'booking_status_changed', $data);
+            }
+        }
+    }
+
+    /**
+     * Admin assigned (or reassigned) a worker. Customer and the new
+     * worker are notified; on a reassign the previous worker is told
+     * they were moved off the booking.
+     */
+    public function notifyWorkerAssigned(Booking $booking, ?WorkerProfile $previousWorker): void
+    {
+        $worker = $booking->workerProfile;
+
+        $assigned = [
+            'title_key' => 'notifications.worker_assigned_title',
+            'body_key' => 'notifications.worker_assigned_body',
+            'params' => [
+                'booking_number' => $booking->booking_number,
+                'worker_name' => $worker?->display_name,
+            ],
+            'target_type' => 'booking',
+            'target_id' => $booking->id,
+            'booking_id' => $booking->id,
+            'booking_number' => $booking->booking_number,
+        ];
+
+        $this->notifyUser($booking->customer, 'worker_assigned', $assigned);
+        $this->notifyUser($worker?->user, 'worker_assigned', $assigned);
+
+        if ($previousWorker !== null && $previousWorker->id !== $worker?->id) {
+            $this->notifyUser($previousWorker->user, 'worker_reassigned_away', [
+                'title_key' => 'notifications.worker_reassigned_away_title',
+                'body_key' => 'notifications.worker_reassigned_away_body',
+                'params' => ['booking_number' => $booking->booking_number],
+                'target_type' => 'booking',
+                'target_id' => $booking->id,
+                'booking_id' => $booking->id,
+                'booking_number' => $booking->booking_number,
+            ]);
+        }
+    }
+
+    /** A new message in a booking conversation (to the other participant). */
+    public function notifyMessageReceived(Conversation $conversation, Message $message): void
+    {
+        $other = $conversation->otherParticipant($message->sender);
+
+        if ($other === null) {
+            return;
+        }
+
+        $this->notifyUser($other, 'message_received', [
+            'title_key' => 'notifications.message_received_title',
+            'body_key' => 'notifications.message_received_body',
+            'params' => [
+                'booking_number' => $conversation->booking?->booking_number,
+                'sender_name' => $message->sender?->name,
+            ],
+            'target_type' => 'booking',
+            'target_id' => $conversation->booking_id,
+            'booking_id' => $conversation->booking_id,
+            'booking_number' => $conversation->booking?->booking_number,
+        ]);
+    }
+
+    private function notifyUser(?User $user, string $kind, array $data): void
+    {
+        if ($user === null) {
+            return;
+        }
+
+        $user->notify(new KaamLinkNotification($kind, $data));
+    }
+}
