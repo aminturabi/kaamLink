@@ -28,6 +28,7 @@ use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\OccupationsController;
 use App\Http\Controllers\Public\StaticController;
 use App\Http\Controllers\Public\WorkersController as PublicWorkersController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\Worker\BookingController as WorkerBookingController;
 use App\Http\Controllers\Worker\EarningsController;
 use App\Http\Controllers\Worker\ProfileController as WorkerProfileController;
@@ -120,6 +121,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
     Route::post('/bookings/{booking}/complaints', [ComplaintController::class, 'store'])->name('bookings.complaints.store');
+
+    // Phase 11 — account security: password change + two-factor
+    // authentication (Fortify endpoints; this page only renders state).
+    Route::get('/security', [SecurityController::class, 'index'])->name('security.index');
 
     // Phase 8 — cash payments. The assigned worker (who collected the
     // cash) or an admin records the cash received for a completed

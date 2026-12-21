@@ -79,8 +79,11 @@ class OccupationCatalogService
             $category->update([
                 'slug' => $this->uniqueCategorySlug((string) ($data['slug'] ?? $data['name_en']), $category->id),
                 'name_en' => trim((string) $data['name_en']),
-                'name_ur' => $this->nullableTrim($data['name_ur'] ?? null),
-                'name_ps' => $this->nullableTrim($data['name_ps'] ?? null),
+                // Phase 11 — preserve existing Urdu/Pashto names when the
+                // caller did not send the field at all (B1 wipe: the
+                // descriptions already had this guard, the names did not).
+                'name_ur' => array_key_exists('name_ur', $data) ? $this->nullableTrim($data['name_ur'] ?? null) : $category->name_ur,
+                'name_ps' => array_key_exists('name_ps', $data) ? $this->nullableTrim($data['name_ps'] ?? null) : $category->name_ps,
                 // Preserve existing descriptions when the caller did not send
                 // the field at all (audit finding B1: same wipe as occupations
                 // had — updateOccupation was fixed, updateCategory was not).
@@ -175,8 +178,11 @@ class OccupationCatalogService
                 'category_id' => (int) $data['category_id'],
                 'slug' => $this->uniqueOccupationSlug((string) ($data['slug'] ?? $data['name_en']), $occupation->id),
                 'name_en' => trim((string) $data['name_en']),
-                'name_ur' => $this->nullableTrim($data['name_ur'] ?? null),
-                'name_ps' => $this->nullableTrim($data['name_ps'] ?? null),
+                // Phase 11 — preserve existing Urdu/Pashto names when the
+                // caller did not send the field at all (B1 wipe: the
+                // descriptions already had this guard, the names did not).
+                'name_ur' => array_key_exists('name_ur', $data) ? $this->nullableTrim($data['name_ur'] ?? null) : $occupation->name_ur,
+                'name_ps' => array_key_exists('name_ps', $data) ? $this->nullableTrim($data['name_ps'] ?? null) : $occupation->name_ps,
                 // Preserve existing descriptions when the caller did not send the
                 // field at all (audit finding B1: the admin form omitted ur/ps).
                 'description_en' => array_key_exists('description_en', $data) ? $this->nullableTrim($data['description_en']) : $occupation->description_en,

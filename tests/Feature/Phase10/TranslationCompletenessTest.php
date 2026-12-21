@@ -41,9 +41,11 @@ class TranslationCompletenessTest extends TestCase
 
         $this->assertSame([], $missingUr, 'Keys missing from ur.json');
         $this->assertSame([], $missingPs, 'Keys missing from ps.json');
-        $this->assertSame(523, count($this->files['en']));
-        $this->assertSame(523, count($this->files['ur']));
-        $this->assertSame(523, count($this->files['ps']));
+        // Phase 10 shipped 523 keys. Phase 11 added 34 more for the
+        // account-security page (security.* x33 + nav.security).
+        $this->assertSame(557, count($this->files['en']));
+        $this->assertSame(557, count($this->files['ur']));
+        $this->assertSame(557, count($this->files['ps']));
     }
 
     public function test_no_urdu_value_is_a_silent_copy_of_english(): void

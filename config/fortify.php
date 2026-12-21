@@ -115,7 +115,16 @@ return [
     */
 
     'limiters' => [
-        'login' => 'login',
+        // Phase 11 — NO 'login' limiter here, deliberately. When a login
+        // limiter is configured, Fortify throttles via the route's
+        // throttle:login middleware and its own EnsureLoginIsNotThrottled
+        // pipeline step never runs — so the Lockout event never fires and
+        // lockouts can never be audit-logged (F5). Without the entry,
+        // Fortify's pipeline step enforces the same 5/min per email|IP
+        // limit (LoginRateLimiter) and fires Lockout, which the audit
+        // listener in FortifyServiceProvider records as auth.locked_out.
+        // The lockout response becomes Fortify's standard redirect with
+        // a throttle message instead of a bare 429 page.
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
     ],

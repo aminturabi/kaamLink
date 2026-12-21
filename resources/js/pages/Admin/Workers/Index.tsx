@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { Pagination } from '@/components/Pagination';
@@ -152,6 +152,7 @@ export default function WorkersIndex({
                                         <th className="pb-3 text-start">{t('admin.workers.verification')}</th>
                                         <th className="pb-3 text-start">{t('admin.workers.publication')}</th>
                                         <th className="pb-3 text-start">{t('admin.workers.availability')}</th>
+                                        <th className="pb-3 text-start">{t('admin.common.actions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-[#64748B]/15">
@@ -195,6 +196,14 @@ export default function WorkersIndex({
                                             </td>
                                             <td className="py-3">
                                                 <Badge variant="default">{worker.availability_status}</Badge>
+                                            </td>
+                                            <td className="py-3">
+                                                <Link
+                                                    href={`/admin/workers/${worker.id}`}
+                                                    className="font-medium text-[#16A6A1] hover:underline"
+                                                >
+                                                    {t('common.view')}
+                                                </Link>
                                             </td>
                                         </tr>
                                     ))}

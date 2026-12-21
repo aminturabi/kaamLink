@@ -224,10 +224,36 @@ class ReportController extends Controller
             $out = fopen('php://output', 'w');
             fputcsv($out, $headers);
             foreach ($rows as $row) {
-                fputcsv($out, $rowFn($row));
+                // Phase 11 — neutralise CSV formula injection: display
+                // names are user-controlled, and a cell starting with
+                // =, +, - or @ executes as a formula when the CSV is
+                // opened in a spreadsheet. Prefixing with a single quote
+                // keeps the text visible and inert.
+                fputcsv($out, array_map(fn ($cell) => self::sanitizeCsvCell($cell), $rowFn($row)));
             }
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Phase 11 — CSV formula-injection guard. A cell whose first
+     * non-whitespace character is =, +, - or @ (or that starts with a
+     * tab / carriage return, which spreadsheets trim away) is prefixed
+     * with a single quote so it renders as text, never as a formula.
+     */
+    private static function sanitizeCsvCell(mixed $cell): mixed
+    {
+        if (! is_string($cell)) {
+            return $cell;
+        }
+
+        $trimmed = ltrim($cell, " \t\r\n");
+
+        if ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$cell;
+        }
+
+        return $cell;
     }
 
     // ------------------------------------------------------------------

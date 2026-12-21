@@ -68,8 +68,35 @@ class ServiceRequestPolicy
         return $request->isOwnedBy($user);
     }
 
+    /**
+     * Phase 11 — downloading an attachment is narrower than viewing the
+     * request. A worker who merely matches an open request (occupation +
+     * location) may browse it, but must NOT download the customer's
+     * photos — they can identify the customer's home. Downloads are for
+     * the owner, admins, the customer's preferred worker, and the worker
+     * attached to the request through a booking.
+     */
     public function downloadAttachment(User $user, ServiceRequest $request): bool
     {
-        return $this->view($user, $request);
+        if ($request->isOwnedBy($user)) {
+            return true;
+        }
+
+        if ($user->can('bookings.manage')) {
+            return true;
+        }
+
+        $profile = $user->workerProfile;
+        if ($profile === null) {
+            return false;
+        }
+
+        if ($request->preferred_worker_profile_id === $profile->id) {
+            return true;
+        }
+
+        return $request->bookings()
+            ->where('worker_profile_id', $profile->id)
+            ->exists();
     }
 }

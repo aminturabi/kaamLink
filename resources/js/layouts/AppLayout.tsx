@@ -52,6 +52,11 @@ export function AppLayout({ children }: PropsWithChildren) {
                                     <Link href="/complaints">{t('nav.complaints')}</Link>
                                 </Button>
                             )}
+                            {auth.user && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/security">{t('nav.security')}</Link>
+                                </Button>
+                            )}
                             {auth.user?.roles?.includes('worker') && (
                                 <Button asChild variant="ghost" size="sm">
                                     <Link href="/worker/earnings">{t('nav.earnings')}</Link>
@@ -119,6 +124,11 @@ export function AppLayout({ children }: PropsWithChildren) {
                             {auth.user && (
                                 <Button asChild variant="ghost" size="sm">
                                     <Link href="/complaints">{t('nav.complaints')}</Link>
+                                </Button>
+                            )}
+                            {auth.user && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/security">{t('nav.security')}</Link>
                                 </Button>
                             )}
                             {auth.user?.roles?.includes('worker') && (

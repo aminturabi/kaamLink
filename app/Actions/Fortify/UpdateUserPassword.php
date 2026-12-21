@@ -31,5 +31,14 @@ class UpdateUserPassword implements UpdatesUserPasswords
         $user->forceFill([
             'password' => Hash::make($input['password']),
         ])->save();
+
+        // Phase 11 — a password change is a sensitive account event:
+        // audit-log it (no password value is ever logged).
+        app(\App\Services\AuditLogger::class)->record(
+            $user,
+            'auth.password_changed',
+            \App\Models\User::class,
+            $user->id,
+        );
     }
 }
