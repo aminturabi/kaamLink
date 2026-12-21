@@ -90,6 +90,44 @@ export function AppLayout({ children }: PropsWithChildren) {
                             )}
                         </div>
                     </div>
+
+                    {/* Mobile navigation: the desktop nav is hidden below md,
+                        so without this row the authed links (requests,
+                        notifications, complaints, earnings) are unreachable
+                        on a phone. Same links, wrapping row, md:hidden. */}
+                    <nav className="border-t border-[#64748B]/15 md:hidden" aria-label="Main mobile">
+                        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1 px-4 py-2 sm:px-6">
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href="/workers">{t('nav.workers')}</Link>
+                            </Button>
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href="/categories">{t('nav.categories')}</Link>
+                            </Button>
+                            <Button asChild variant="ghost" size="sm">
+                                <Link href="/about">{t('nav.about')}</Link>
+                            </Button>
+                            {auth.user && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/requests">{t('nav.my_requests')}</Link>
+                                </Button>
+                            )}
+                            {auth.user && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/notifications">{t('nav.notifications')}</Link>
+                                </Button>
+                            )}
+                            {auth.user && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/complaints">{t('nav.complaints')}</Link>
+                                </Button>
+                            )}
+                            {auth.user?.roles?.includes('worker') && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/worker/earnings">{t('nav.earnings')}</Link>
+                                </Button>
+                            )}
+                        </div>
+                    </nav>
                 </header>
 
                 <main className="flex-1">{children}</main>
