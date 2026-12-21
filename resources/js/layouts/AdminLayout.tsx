@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import {
     Banknote,
+    BarChart3,
     Briefcase,
     CalendarCheck,
     ClipboardList,
@@ -12,7 +13,9 @@ import {
     MapPin,
     Menu,
     ScrollText,
+    Settings,
     Star,
+    UserCog,
     Users,
     Wallet,
     X,
@@ -43,6 +46,12 @@ export function AdminLayout({ children }: PropsWithChildren) {
 
     const navItems = [
         { label: t('admin.nav.overview'), href: '/admin', icon: LayoutDashboard, show: true },
+        {
+            label: t('admin.nav.users'),
+            href: '/admin/users',
+            icon: UserCog,
+            show: can('staff.manage'),
+        },
         {
             label: t('admin.nav.locations'),
             href: '/admin/locations',
@@ -108,6 +117,18 @@ export function AdminLayout({ children }: PropsWithChildren) {
             href: '/admin/audit-logs',
             icon: ScrollText,
             show: can('reports.view'),
+        },
+        {
+            label: t('admin.nav.reports'),
+            href: '/admin/reports',
+            icon: BarChart3,
+            show: can('reports.view'),
+        },
+        {
+            label: t('admin.nav.settings'),
+            href: '/admin/settings',
+            icon: Settings,
+            show: can('commissions.manage'),
         },
     ].filter((item) => item.show);
 

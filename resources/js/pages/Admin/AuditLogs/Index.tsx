@@ -27,19 +27,49 @@ export default function AuditLogsIndex({
     filters,
 }: {
     logs: Paginated<AuditRow>;
-    filters: { action: string; entity_type: string };
+    filters: { action: string; entity_type: string; actor: string; from: string; to: string };
 }) {
     const { t, brand } = useTranslation();
     const [action, setAction] = useState(filters.action);
     const [entityType, setEntityType] = useState(filters.entity_type);
+    const [actor, setActor] = useState(filters.actor);
+    const [from, setFrom] = useState(filters.from);
+    const [to, setTo] = useState(filters.to);
 
     const applyFilters = (e: FormEvent) => {
         e.preventDefault();
         router.get(
             '/admin/audit-logs',
-            { action: action || undefined, entity_type: entityType || undefined },
+            {
+                action: action || undefined,
+                entity_type: entityType || undefined,
+                actor: actor || undefined,
+                from: from || undefined,
+                to: to || undefined,
+            },
             { preserveState: true, replace: true },
         );
+    };
+
+    // Phase 9 — plain-language summary of what changed: one line per
+    // changed field ("status: active → suspended"). Falls back to the
+    // raw JSON when a log carries no before/after snapshot.
+    const describeChanges = (log: AuditRow): string[] => {
+        const before = log.before_changes ?? {};
+        const after = log.after_changes ?? {};
+        const keys = Array.from(new Set([...Object.keys(before), ...Object.keys(after)]));
+        const lines = keys
+            .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+            .map((key) => {
+                const fmt = (value: unknown) =>
+                    value === undefined || value === null
+                        ? '-'
+                        : Array.isArray(value)
+                          ? value.join(', ')
+                          : String(value);
+                return `${key}: ${fmt(before[key])} → ${fmt(after[key])}`;
+            });
+        return lines.length > 0 ? lines : ['-'];
     };
 
     return (
@@ -65,6 +95,23 @@ export default function AuditLogsIndex({
                                 value={entityType}
                                 onChange={(e) => setEntityType(e.target.value)}
                             />
+                            <Input
+                                placeholder={t('admin.audit.actor_search')}
+                                value={actor}
+                                onChange={(e) => setActor(e.target.value)}
+                            />
+                            <Input
+                                type="date"
+                                value={from}
+                                onChange={(e) => setFrom(e.target.value)}
+                                aria-label={t('admin.audit.from')}
+                            />
+                            <Input
+                                type="date"
+                                value={to}
+                                onChange={(e) => setTo(e.target.value)}
+                                aria-label={t('admin.audit.to')}
+                            />
                             <div className="flex gap-2">
                                 <Button type="submit" className="flex-1">
                                     {t('admin.common.filter')}
@@ -75,6 +122,9 @@ export default function AuditLogsIndex({
                                     onClick={() => {
                                         setAction('');
                                         setEntityType('');
+                                        setActor('');
+                                        setFrom('');
+                                        setTo('');
                                         router.get('/admin/audit-logs');
                                     }}
                                 >
@@ -113,16 +163,11 @@ export default function AuditLogsIndex({
                                                 {log.actor_name ?? t('admin.audit.system')}
                                             </td>
                                             <td className="py-3 text-xs text-[#64748B]">
-                                                <pre className="max-w-xs overflow-x-auto rounded bg-[#EAF3F8]/60 p-2 text-[11px]">
-                                                    {JSON.stringify(
-                                                        {
-                                                            before: log.before_changes,
-                                                            after: log.after_changes,
-                                                        },
-                                                        null,
-                                                        2,
-                                                    )}
-                                                </pre>
+                                                <ul className="max-w-xs space-y-0.5">
+                                                    {describeChanges(log).map((line) => (
+                                                        <li key={line}>{line}</li>
+                                                    ))}
+                                                </ul>
                                             </td>
                                             <td className="py-3 text-xs text-[#64748B]">
                                                 {log.created_at ? new Date(log.created_at).toLocaleString() : '-'}

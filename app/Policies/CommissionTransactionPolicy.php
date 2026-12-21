@@ -14,6 +14,11 @@ use App\Models\User;
  */
 class CommissionTransactionPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->can('commissions.manage');
+    }
+
     public function view(User $user, CommissionTransaction $transaction): bool
     {
         if ($user->can('commissions.manage')) {
