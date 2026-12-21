@@ -83,6 +83,9 @@ class BookingController extends Controller
         return Inertia::render('Admin/Bookings/Show', [
             'booking' => $booking->toArrayFor($user, $locale, $adminPrivateAccess),
             'history' => $booking->statusHistories->map(fn ($h) => $h->toArrayFor())->values()->all(),
+            // Phase 7 — review and complaints on this booking, for admin.
+            'review' => $booking->review?->toAdminArray(),
+            'complaints' => $booking->complaints->map(fn ($c) => $c->toArrayFor($user))->values()->all(),
             'assignments' => $booking->assignments->map(fn (\App\Models\BookingAssignment $a) => [
                 'id' => $a->id,
                 'worker' => $a->workerProfile?->display_name,

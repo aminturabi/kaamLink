@@ -21,6 +21,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'commissions.manage',
             'settlements.record',
             'complaints.manage',
+            'reviews.moderate',
             'reports.view',
             'contacts.view_private',
             'staff.manage',
@@ -41,6 +42,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'bookings.manage',
             'settlements.record',
             'complaints.manage',
+            'reviews.moderate',
             'reports.view',
         ]);
 

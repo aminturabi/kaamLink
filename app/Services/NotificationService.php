@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\Complaint;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\Review;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\WorkerProfile;
@@ -176,8 +178,78 @@ class NotificationService
         }
     }
 
-    /** A new message in a booking conversation (to the other participant). */
-    public function notifyMessageReceived(Conversation $conversation, Message $message): void
+    /**
+     * Phase 7 — a customer reviewed a completed booking (to the worker).
+     * The payload carries only the booking number and the rating — never
+     * the reviewer's phone/email/address.
+     */
+    public function notifyReviewSubmitted(Review $review): void
+    {
+        $this->notifyUser($review->workerProfile?->user, 'review_submitted', [
+            'title_key' => 'notifications.review_submitted_title',
+            'body_key' => 'notifications.review_submitted_body',
+            'params' => [
+                'booking_number' => $review->booking?->booking_number,
+                'rating' => $review->rating,
+            ],
+            'target_type' => 'booking',
+            'target_id' => $review->booking_id,
+            'booking_id' => $review->booking_id,
+            'booking_number' => $review->booking?->booking_number,
+        ]);
+    }
+
+    /**
+     * Phase 7 — a complaint was filed. Every admin with
+     * complaints.manage is notified, plus the other booking participant.
+     */
+    public function notifyComplaintFiled(Complaint $complaint): void
+    {
+        $data = [
+            'title_key' => 'notifications.complaint_filed_title',
+            'body_key' => 'notifications.complaint_filed_body',
+            'params' => [
+                'booking_number' => $complaint->booking?->booking_number,
+                'category' => $complaint->category->value,
+            ],
+            'target_type' => 'complaint',
+            'target_id' => $complaint->id,
+            'complaint_id' => $complaint->id,
+            'booking_id' => $complaint->booking_id,
+            'booking_number' => $complaint->booking?->booking_number,
+        ];
+
+        foreach (User::permission('complaints.manage')->get() as $admin) {
+            $this->notifyUser($admin, 'complaint_filed', $data);
+        }
+
+        $other = $complaint->otherParticipant($complaint->filer);
+        $this->notifyUser($other, 'complaint_filed', $data);
+    }
+
+    /** Phase 7 — a complaint changed status (to the filer and the other participant). */
+    public function notifyComplaintUpdated(Complaint $complaint): void
+    {
+        $data = [
+            'title_key' => 'notifications.complaint_updated_title',
+            'body_key' => 'notifications.complaint_updated_body',
+            'params' => [
+                'booking_number' => $complaint->booking?->booking_number,
+                'status' => $complaint->status->value,
+            ],
+            'target_type' => 'complaint',
+            'target_id' => $complaint->id,
+            'complaint_id' => $complaint->id,
+            'booking_id' => $complaint->booking_id,
+            'booking_number' => $complaint->booking?->booking_number,
+            'status' => $complaint->status->value,
+        ];
+
+        $this->notifyUser($complaint->filer, 'complaint_updated', $data);
+        $this->notifyUser($complaint->otherParticipant($complaint->filer), 'complaint_updated', $data);
+    }
+
+    /** A new message in a booking conversation (to the other participant). */    public function notifyMessageReceived(Conversation $conversation, Message $message): void
     {
         $other = $conversation->otherParticipant($message->sender);
 

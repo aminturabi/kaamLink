@@ -99,6 +99,7 @@ export interface PublicWorker {
     availability_status: string;
     average_rating: string;
     total_completed_jobs: number;
+    reviews_count: number;
     occupations: PublicOccupationRef[];
     locations: PublicLocationRef[];
 }
@@ -224,4 +225,33 @@ export interface MessageItem {
 export interface ConversationInfo {
     id: number;
     can_send: boolean;
+}
+
+// Phase 7 — Reviews & Complaints. Review payloads carry only the
+// reviewer's display name (never phone/email/address); complaint
+// payloads are participant/admin only and never public.
+export interface ReviewItem {
+    id: number;
+    booking_number: string | null;
+    reviewer_name: string | null;
+    rating: number;
+    comment: string | null;
+    worker_reply: string | null;
+    worker_reply_at: string | null;
+    created_at: string | null;
+    is_hidden?: boolean;
+    worker_name?: string | null;
+}
+
+export interface ComplaintItem {
+    id: number;
+    booking_id: number;
+    booking_number: string | null;
+    filed_by_name: string | null;
+    category: string;
+    description: string;
+    status: string;
+    admin_notes: string | null;
+    resolved_at: string | null;
+    created_at: string | null;
 }

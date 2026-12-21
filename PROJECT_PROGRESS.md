@@ -1,8 +1,8 @@
 # PROJECT_PROGRESS.md — KaamLink (کام لنک)
 
-**Current Phase**: Phase 6 — Communication & Notifications
-**Overall Status**: Phase 6 Implemented on branch `phase-6-communication-notifications` — **Verified: 132/132 tests pass (984 assertions), TypeScript clean, Vite build clean (Linux VM, 20 Dec 2026, see Verification Results). Not yet merged to `main`.**
-**Last Updated**: 2026-12-20
+**Current Phase**: Phase 7 — Reviews, Ratings & Complaints
+**Overall Status**: Phase 7 Implemented on branch `phase-7-reviews-ratings-complaints` — **Verified: 155/155 tests pass (1086 assertions), TypeScript clean, Vite build clean (Linux VM, 21 Dec 2026, see Verification Results). Not yet merged to `main`.**
+**Last Updated**: 2026-12-21
 
 ---
 
@@ -16,8 +16,8 @@
 | Phase 3 | Worker Registration, Verification & Admin Review | **Implemented — Verified 19 Dec 2026** | Code verified by reading + executed verification in Linux VM (see Verification Results): **35/35 tests pass (213 assertions), `tsc --noEmit` clean, Vite build clean**. Test-isolation fix + B1 category fix applied on this branch. Not yet merged to `main`. |
 | Phase 4 | Public Website & Worker Discovery | **Implemented — Verified 20 Dec 2026** | Homepage, worker directory + profile, category/occupation browsing, static pages, all on branch `phase-4-public-website-worker-discovery` (see Phase 4 section below). **61/61 tests pass (541 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
 | Phase 5 | Service Requests & Bookings | **Implemented — Verified 20 Dec 2026** | Full request/booking lifecycle, server-enforced transitions, admin assign/reassign, privacy-gated DTOs, all on branch `phase-5-service-requests-bookings` (see Phase 5 section below). **105/105 tests pass (799 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
-| Phase 6 | Communication & Notifications | **Implemented — Verified 20 Dec 2026** | Database notifications wired into BookingService, in-app booking messaging, notification centre + bell, all on branch `phase-6-communication-notifications` (see Phase 6 section below). **132/132 tests pass (984 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
-| Phase 7 | Reviews, Ratings & Complaints | Pending | Grand Master Prompt Phase 7. |
+| Phase 6 | Communication & Notifications | **Complete — merged to `main` 20 Dec 2026 (PR #4, `257d1b8`)** | Database notifications wired into BookingService, in-app booking messaging, notification centre + bell. **132/132 tests pass (984 assertions)** in the Linux VM. |
+| Phase 7 | Reviews, Ratings & Complaints | **Implemented — Verified 21 Dec 2026** | Reviews on completed bookings (1–5 stars, one per booking), worker reply once, admin hide/unhide moderation, complaints with admin triage, all on branch `phase-7-reviews-ratings-complaints` (see Phase 7 section below). **155/155 tests pass (1086 assertions), TypeScript clean, Vite build clean** in the Linux VM. Not yet merged to `main`. |
 | Phase 8 | Commission & Financial Settlements | Pending | Grand Master Prompt Phase 8. |
 | Phase 9 | Complete Admin Dashboard | Pending | Grand Master Prompt Phase 9. |
 | Phase 10 | Localization & Responsive UX | Pending | Grand Master Prompt Phase 10. |
@@ -189,8 +189,40 @@ Base: `main` head `5f71521` (Phases 1–5 merged, 105 tests). Work copy `~/works
 - Known issues / limitations (Phase 6):
   - All 33 new Pashto strings use English fallback text; no confident Pashto translations were available for notification/message strings.
   - A newly assigned worker can see the booking conversation's earlier messages (continuity for the customer, who does not have to repeat information); the messages contain no phone/email/address.
-  - `DEVELOPMENT_ROADMAP.md` phase numbering is stale vs the Grand Master Prompt (see numbering note above) — needs a numbering pass before Phase 7.
+  - `DEVELOPMENT_ROADMAP.md` phase numbering is stale vs the Grand Master Prompt — a mapping note was added to the top of that file in Phase 7 (21 Dec 2026) instead of a rewrite.
   - Pre-existing (not Phase 6): 23 long Pashto strings from Phase 4 still fall back to English; admin workers list still does not link to the detail page; no profile photo upload; approved workers can edit their profile without re-review; `LocationService::update` still wipes `name_ur`/`name_ps` when omitted by an API caller; the VM's PHP/MySQL install may not persist across restarts.
+
+## Phase 7 Completed Deliverables (21 Dec 2026)
+Base: `main` head `257d1b8` (Phases 1–6 merged, 132 tests). Work copy `~/workspace/kaamlink-phase7-work/` (plain file copy of the merged main content; no code executed from a git checkout). Branch: `phase-7-reviews-ratings-complaints`. Do NOT merge to `main` without Amin's approval; do NOT start Phase 8.
+- **Spec note**: `PROJECT_SPECIFICATION.md` item 14 (ratings/reviews, admin moderation, automatic aggregate update) and item 15 (complaints, admin triage, statuses `open`, `investigating`, `resolved`, `dismissed`) are the spec basis. This phase uses the Grand Master Prompt's complaint statuses `open|under_review|resolved|rejected` (`under_review` = spec's `investigating`, `rejected` = spec's `dismissed`). A worker reply to a review is not in the spec but is in the task's review-table design (`worker_reply`), so it is implemented (one reply, no edit) and noted here.
+- **Migrations (2 new, incremental only; 22 → 24 total)**:
+  - `2026_12_21_000001_create_reviews_table` — `reviews` (`booking_id` UNIQUE FK, `customer_id`, `worker_profile_id`, `rating`, `comment` nullable, `worker_reply`/`worker_reply_at` nullable, `is_hidden` default false).
+  - `2026_12_21_000002_create_complaints_table` — `complaints` (`booking_id`, `filed_by`, `category`, `description`, `status` default `open`, `admin_notes`, `resolved_at`, `resolved_by`).
+- **Enums**: `ComplaintStatus` (open|under_review|resolved|rejected, with `isTerminal()`/`isActive()`), `ComplaintCategory` (service_quality|behaviour|no_show|overcharging|safety|other).
+- **Models + factories**: `Review` (`toPublicArray()` — reviewer display name only, never phone/email/address; `toAdminArray()` adds the hidden flag), `Complaint` (`toArrayFor()` — admin notes shown to participants only once resolved/rejected); factories for both.
+- **ReviewService (`App\Services\ReviewService`)** — single choke point: submit only by the booking's own customer and only after completion; one review per booking (service check + unique DB constraint); rating 1–5; no edit after submission; worker replies once (no edit); admin hide/unhide only (no edit of text/rating, no delete path); every write/ moderation action audit-logged; review submission notifies the worker. `refreshWorkerRating()` recomputes the worker's stored `average_rating` (visible reviews only) and `total_completed_jobs` (count of completed bookings) from real data — this also wires up `total_completed_jobs`, which no earlier phase ever updated (it was always 0).
+- **ComplaintService (`App\Services\ComplaintService`)** — single choke point: filing only by a booking participant; one active (open/under_review) complaint per filer per booking; filing never changes the booking status (a disputed booking is the separate Phase 5 state); admin-only transitions open → under_review|resolved|rejected, under_review → resolved|rejected, resolved/rejected terminal; every filing and transition audit-logged; filing notifies all admins with `complaints.manage` plus the other participant, and each transition notifies the filer and the other participant (via `NotificationService`, three new kinds: `review_submitted`, `complaint_filed`, `complaint_updated`).
+- **Permissions**: new `reviews.moderate` permission added to `RolesAndPermissionsSeeder` (super_admin gets all permissions; admin_staff list updated too). `complaints.manage` already existed.
+- **Controllers/routes**: customer `POST /bookings/{booking}/reviews`; worker `PATCH /worker/reviews/{review}/reply`; participant `GET /complaints`, `GET /complaints/{complaint}`, `POST /bookings/{booking}/complaints`; admin `GET /admin/reviews`, `PATCH /admin/reviews/{review}/hide|unhide` (permission `reviews.moderate`), `GET /admin/complaints`, `GET /admin/complaints/{complaint}`, `PATCH /admin/complaints/{complaint}` (permission `complaints.manage`). Booking show pages (customer, worker, admin) now pass the booking's review and complaints; public worker profile passes paginated visible reviews.
+- **Frontend**: public worker profile shows visible reviews with stars and worker replies; customer booking page has the review form (completed bookings only) and complaint form; worker booking page shows the review with a one-time reply form and a complaint form; `Complaints/Index` + `Complaints/Show` (participant); `Admin/Reviews/Index` (filter visible/hidden, hide/unhide); `Admin/Complaints/Index` + `Admin/Complaints/Show` (triage form); "My complaints" link in `AppLayout`, Reviews + Complaints items in `AdminLayout`.
+- **Localization**: 50 new `reviews.*` / `complaints.*` / `admin.reviews.*` / `admin.complaints.*` / `notifications.*` keys in `lang/en.json` (382 keys) and `lang/ur.json` (382 keys, complete); `lang/ps.json` has 359 keys — all 50 new keys fall back to English, listed as a known issue.
+- **Docs**: `DEVELOPMENT_ROADMAP.md` numbering note added (21 Dec 2026) mapping its stale Phase 3–5 numbers to the Grand Master Prompt numbering instead of rewriting the file.
+- **Explicitly NOT built (Phase 8)**: no commission/payments, no SMS/push/real email, no messaging changes beyond reusing Phase 6 notifications.
+- **Tests added**: `tests/Feature/Phase7/` — `ReviewTest` (10), `ComplaintTest` (7), `AdminModerationTest` (6), plus `CreatesPhase7Data` trait. Total: 155 tests (132 old + 23 new), 1086 assertions.
+
+## Verification Results (Phase 7 — executed in the Linux VM, 21 Dec 2026)
+- Environment: PHP 8.4.28, Composer 2.11.4, MySQL 8.0.46, Node v24.22.1 (all still present from the Phase 6 run; no reinstall needed). Test copy: `~/workspace/kaamlink-phase7-work/`.
+- Baseline re-run on the untouched copy before Phase 7 code changes: **132 passed, 0 failed (984 assertions)** — no regression baseline established this time (Phase 6 had skipped this step).
+- `php artisan migrate --force` on `kaamlink_dev`: 2 new migrations Ran (22 → 24 total). No `migrate:fresh`/`refresh`/`db:wipe` used.
+- First Phase 7 test run: **22 passed, 1 failed**. The failure was a test expectation, not an app bug: `complaint_updated` correctly fires on every transition, so the filer had 2 notifications (under_review + resolved), not 1. Test corrected; no app code changed.
+- Final `php artisan test`: **155 passed, 0 failed (1086 assertions), ~20s, exit 0** — Phase 1 (6), Phase 2 (12), Phase 3 (15), Phase 4 (26), Phase 5 (44), Phase 6 (27), Phase 7 (23), plus 2 example tests. Tests ran on `kaamlink_test` via `RefreshDatabase`; `kaamlink_dev` has 0 users, 0 reviews, 0 complaints, 0 bookings afterwards.
+- `npm run typecheck` (`tsc --noEmit`): **passed, exit 0**.
+- `npm run build` (Vite): **passed, exit 0**, built in 1.87s; `Admin/Reviews/Index`, `Admin/Complaints/Index|Show`, `Complaints/Index` present in the build manifest.
+- Known issues / limitations (Phase 7):
+  - All 50 new Pashto strings use English fallback text (no confident Pashto translations available for review/complaint strings).
+  - No review editing and no review deletion (deliberate: the spec allows moderation only via hiding; hide/unhide is the moderation path).
+  - A newly assigned worker can see earlier messages on a booking (pre-existing Phase 6 note, unchanged).
+  - Pre-existing (not Phase 7): 23 long Pashto strings from Phase 4 still fall back to English; admin workers list still does not link to the detail page; no profile photo upload; approved workers can edit their profile without re-review; `LocationService::update` still wipes `name_ur`/`name_ps` when omitted by an API caller; the VM's PHP/MySQL install may not persist across restarts.
 
 ## Commands to Run the Application
 - **Backend**: `C:\tools\php.exe artisan serve`
@@ -205,4 +237,4 @@ Base: `main` head `5f71521` (Phases 1–5 merged, 105 tests). Work copy `~/works
 - **Authoritative Seed Datasets (Not Fabricated)**:
   - Verified Pakistani administrative locations dataset for launch areas.
   - Original 12-category / 156-entry occupation catalogue (ready to import/normalize without code changes via `OccupationCatalogService` & `occupation_aliases`).
-- **Next Recommended Phase**: **Phase 7 — Reviews, Ratings & Complaints** (Grand Master Prompt Phase 7). Do NOT start Phase 7 without Amin's explicit approval. A merge of the `phase-6-communication-notifications` branch to `main` is also pending his approval.
+- **Next Recommended Phase**: **Phase 8 — Commission & Financial Settlements** (Grand Master Prompt Phase 8). Do NOT start Phase 8 without Amin's explicit approval. A merge of the `phase-7-reviews-ratings-complaints` branch to `main` is also pending his approval.

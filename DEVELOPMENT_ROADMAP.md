@@ -2,6 +2,15 @@
 
 Each phase must be implemented, tested, and verified before proceeding to the next phase.
 
+> **Numbering note (added 21 Dec 2026, Phase 7):** this file's Phase 3–5
+> numbering is stale relative to the Grand Master Prompt, which is the
+> numbering `PROJECT_PROGRESS.md` and the branches follow. Mapping:
+> roadmap Phase 3 = Grand Master Phases 3 + 4; roadmap Phase 4 = Grand
+> Master Phases 5 + 8; roadmap Phase 5 = Grand Master Phases 6 + 7 + 9
+> + 11. The feature lists below are still accurate; only the phase
+> numbers differ. Do not renumber the roadmap without also updating
+> `PROJECT_PROGRESS.md` and the branch names.
+
 ---
 
 ## Phase 0: Environment & Planning *(Current Phase)*

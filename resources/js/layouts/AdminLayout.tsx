@@ -4,12 +4,14 @@ import {
     Briefcase,
     CalendarCheck,
     ClipboardList,
+    Flag,
     FolderKanban,
     LayoutDashboard,
     LogOut,
     MapPin,
     Menu,
     ScrollText,
+    Star,
     Users,
     X,
 } from 'lucide-react';
@@ -74,6 +76,18 @@ export function AdminLayout({ children }: PropsWithChildren) {
             href: '/admin/bookings',
             icon: CalendarCheck,
             show: can('bookings.manage'),
+        },
+        {
+            label: t('admin.nav.reviews'),
+            href: '/admin/reviews',
+            icon: Star,
+            show: can('reviews.moderate'),
+        },
+        {
+            label: t('admin.nav.complaints'),
+            href: '/admin/complaints',
+            icon: Flag,
+            show: can('complaints.manage'),
         },
         {
             label: t('admin.nav.audit_logs'),

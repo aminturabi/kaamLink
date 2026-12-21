@@ -8,8 +8,12 @@ use App\Http\Controllers\Admin\OccupationCategoryController;
 use App\Http\Controllers\Admin\OccupationController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
 use App\Http\Controllers\Admin\WorkerController;
+use App\Http\Controllers\Admin\ComplaintController as AdminComplaintController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\Customer\BookingController as CustomerBookingController;
+use App\Http\Controllers\Customer\ReviewController as CustomerReviewController;
 use App\Http\Controllers\Customer\ServiceRequestController as CustomerServiceRequestController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoriesController;
@@ -19,6 +23,7 @@ use App\Http\Controllers\Public\StaticController;
 use App\Http\Controllers\Public\WorkersController as PublicWorkersController;
 use App\Http\Controllers\Worker\BookingController as WorkerBookingController;
 use App\Http\Controllers\Worker\ProfileController as WorkerProfileController;
+use App\Http\Controllers\Worker\ReviewController as WorkerReviewController;
 use App\Http\Controllers\Worker\ServiceRequestController as WorkerServiceRequestController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -99,6 +104,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+    // Phase 7 — Reviews & Complaints. Reviews live on a booking: the
+    // customer posts one after completion; the worker replies once.
+    // Complaints are filed by either participant and are never public.
+    Route::post('/bookings/{booking}/reviews', [CustomerReviewController::class, 'store'])->name('bookings.reviews.store');
+    Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+    Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
+    Route::post('/bookings/{booking}/complaints', [ComplaintController::class, 'store'])->name('bookings.complaints.store');
 });
 
 Route::middleware(['auth', 'role:worker'])
@@ -120,6 +133,9 @@ Route::middleware(['auth', 'role:worker'])
         Route::patch('/bookings/{booking}/complete', [WorkerBookingController::class, 'complete'])->name('bookings.complete');
         Route::patch('/bookings/{booking}/cancel', [WorkerBookingController::class, 'cancel'])->name('bookings.cancel');
         Route::patch('/bookings/{booking}/dispute', [WorkerBookingController::class, 'dispute'])->name('bookings.dispute');
+
+        // Phase 7 — the reviewed worker replies once to a review.
+        Route::patch('/reviews/{review}/reply', [WorkerReviewController::class, 'reply'])->name('reviews.reply');
     });
 
 Route::middleware(['auth', 'role:worker'])
@@ -194,5 +210,18 @@ Route::middleware(['auth', 'role_or_permission:super_admin|admin_staff|locations
 
         Route::middleware('role_or_permission:super_admin|reports.view')->group(function () {
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        });
+
+        // Phase 7 — admin review moderation and complaint triage.
+        Route::middleware('permission:reviews.moderate')->group(function () {
+            Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
+            Route::patch('/reviews/{review}/hide', [AdminReviewController::class, 'hide'])->name('reviews.hide');
+            Route::patch('/reviews/{review}/unhide', [AdminReviewController::class, 'unhide'])->name('reviews.unhide');
+        });
+
+        Route::middleware('permission:complaints.manage')->group(function () {
+            Route::get('/complaints', [AdminComplaintController::class, 'index'])->name('complaints.index');
+            Route::get('/complaints/{complaint}', [AdminComplaintController::class, 'show'])->name('complaints.show');
+            Route::patch('/complaints/{complaint}', [AdminComplaintController::class, 'transition'])->name('complaints.transition');
         });
     });
