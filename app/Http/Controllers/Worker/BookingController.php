@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Services\BookingService;
+use App\Services\CommissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -14,7 +15,10 @@ use Inertia\Response;
 
 class BookingController extends Controller
 {
-    public function __construct(private readonly BookingService $bookingService) {}
+    public function __construct(
+        private readonly BookingService $bookingService,
+        private readonly CommissionService $commissions,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -59,6 +63,9 @@ class BookingController extends Controller
             // complaints on this booking (visible to participants only).
             'review' => $booking->review?->toPublicArray(),
             'complaints' => $booking->complaints->map(fn ($c) => $c->toArrayFor($user))->values()->all(),
+            // Phase 8 — the commission split and cash payments for this
+            // booking (the assigned worker sees their own split).
+            'finance' => $this->commissions->financeForBooking($booking, $user),
         ]);
     }
 
@@ -99,7 +106,21 @@ class BookingController extends Controller
     {
         Gate::authorize('update', $booking);
 
-        $this->bookingService->transitionBooking($booking, BookingStatus::Completed, $request->user(), 'Worker marked the work as completed.');
+        // Phase 8: the worker records the cash amount agreed for the
+        // work. It is stored only when the booking has no final amount
+        // yet, and it is what the commission is computed from.
+        $validated = $request->validate([
+            'final_amount' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+        ]);
+
+        $this->bookingService->transitionBooking(
+            $booking,
+            BookingStatus::Completed,
+            $request->user(),
+            'Worker marked the work as completed.',
+            null,
+            isset($validated['final_amount']) ? (float) $validated['final_amount'] : null
+        );
 
         return back()->with('success', 'Booking marked as completed.');
     }

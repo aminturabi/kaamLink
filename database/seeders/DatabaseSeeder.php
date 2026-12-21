@@ -21,5 +21,10 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // Phase 8 — seeds an explicit UNSET commission state (0%,
+        // inactive). No active percentage exists until the owner sets
+        // one; commission is never silently defaulted.
+        $this->call(CommissionRuleSeeder::class);
     }
 }

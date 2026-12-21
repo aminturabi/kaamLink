@@ -113,6 +113,16 @@ class Booking extends Model
         return $this->hasMany(Complaint::class, 'booking_id')->latest('created_at');
     }
 
+    public function commissionTransactions(): HasMany
+    {
+        return $this->hasMany(CommissionTransaction::class, 'booking_id')->latest('created_at');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(BookingPayment::class, 'booking_id')->latest('received_at');
+    }
+
     public function scopeForCustomer(Builder $query, int $customerId): Builder
     {
         return $query->where('customer_id', $customerId);

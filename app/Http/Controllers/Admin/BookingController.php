@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\WorkerProfile;
 use App\Services\AuditLogger;
 use App\Services\BookingService;
+use App\Services\CommissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +20,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly BookingService $bookingService,
         private readonly AuditLogger $auditLogger,
+        private readonly CommissionService $commissions,
     ) {}
 
     public function index(Request $request): Response
@@ -86,6 +88,8 @@ class BookingController extends Controller
             // Phase 7 — review and complaints on this booking, for admin.
             'review' => $booking->review?->toAdminArray(),
             'complaints' => $booking->complaints->map(fn ($c) => $c->toArrayFor($user))->values()->all(),
+            // Phase 8 — the commission split and cash payments.
+            'finance' => $this->commissions->financeForBooking($booking, $user),
             'assignments' => $booking->assignments->map(fn (\App\Models\BookingAssignment $a) => [
                 'id' => $a->id,
                 'worker' => $a->workerProfile?->display_name,

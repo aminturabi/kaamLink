@@ -52,6 +52,11 @@ export function AppLayout({ children }: PropsWithChildren) {
                                     <Link href="/complaints">{t('nav.complaints')}</Link>
                                 </Button>
                             )}
+                            {auth.user?.roles?.includes('worker') && (
+                                <Button asChild variant="ghost" size="sm">
+                                    <Link href="/worker/earnings">{t('nav.earnings')}</Link>
+                                </Button>
+                            )}
                         </nav>
 
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
