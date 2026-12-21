@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { WorkerCard } from '@/components/WorkerCard';
 import { useTranslation } from '@/hooks/useTranslation';
 import { AppLayout } from '@/layouts/AppLayout';
-import type { PublicWorker } from '@/types';
+import type { Paginated, PublicWorker, ReviewItem } from '@/types';
 
-export default function WorkerShow({ worker, relatedWorkers }: { worker: PublicWorker; relatedWorkers: PublicWorker[] }) {
+export default function WorkerShow({ worker, relatedWorkers, reviews }: { worker: PublicWorker; relatedWorkers: PublicWorker[]; reviews: Paginated<ReviewItem> }) {
     const { t, brand } = useTranslation();
     const rating = Number(worker.average_rating);
 
@@ -95,6 +95,39 @@ export default function WorkerShow({ worker, relatedWorkers }: { worker: PublicW
                         </div>
                     </section>
                 )}
+
+                <section className="mt-10">
+                    <h2 className="text-xl font-bold text-[#142B45]">
+                        {t('reviews.title')} ({worker.reviews_count})
+                    </h2>
+                    {reviews.data.length === 0 ? (
+                        <p className="mt-4 text-sm text-[#64748B]">{t('reviews.no_reviews')}</p>
+                    ) : (
+                        <div className="mt-6 space-y-4">
+                            {reviews.data.map((review) => (
+                                <Card key={review.id}>
+                                    <CardContent className="space-y-2 pt-6 text-sm">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="font-semibold text-[#142B45]">{review.reviewer_name ?? '—'}</span>
+                                            <span className="inline-flex items-center gap-1 text-[#16A6A1]">
+                                                <Star className="h-4 w-4" aria-hidden />
+                                                {review.rating} / 5
+                                            </span>
+                                        </div>
+                                        {review.comment && <p className="text-[#64748B]">{review.comment}</p>}
+                                        {review.worker_reply && (
+                                            <p className="rounded-lg bg-[#EAF3F8] px-3 py-2 text-[#142B45]">
+                                                <span className="font-semibold">{t('reviews.worker_reply')}: </span>
+                                                {review.worker_reply}
+                                            </p>
+                                        )}
+                                        <p className="text-xs text-[#64748B]">{review.created_at}</p>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </section>
             </div>
         </AppLayout>
     );

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/useTranslation';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import type { BookingHistoryItem, BookingItem } from '@/types';
+import type { BookingHistoryItem, BookingItem, ComplaintItem, ReviewItem } from '@/types';
 
 interface AssignmentRow {
     id: number;
@@ -29,9 +29,11 @@ interface Props {
     history: BookingHistoryItem[];
     assignments: AssignmentRow[];
     assignableWorkers: WorkerOption[];
+    review: ReviewItem | null;
+    complaints: ComplaintItem[];
 }
 
-export default function AdminBookingsShow({ booking, history, assignments, assignableWorkers }: Props) {
+export default function AdminBookingsShow({ booking, history, assignments, assignableWorkers, review, complaints }: Props) {
     const { t, brand } = useTranslation();
     const [workerId, setWorkerId] = useState('');
     const [cancelReason, setCancelReason] = useState('');
@@ -243,6 +245,51 @@ export default function AdminBookingsShow({ booking, history, assignments, assig
                         </CardContent>
                     </Card>
                 )}
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('reviews.title')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                        {review ? (
+                            <div className="space-y-2">
+                                <p>
+                                    {review.reviewer_name ?? '—'}: {review.rating} / 5
+                                    {review.is_hidden ? ` · ${t('reviews.hidden')}` : ''}
+                                </p>
+                                {review.comment && <p className="text-[#64748B]">{review.comment}</p>}
+                                <Button asChild variant="outline">
+                                    <Link href="/admin/reviews">{t('admin.reviews.title')}</Link>
+                                </Button>
+                            </div>
+                        ) : (
+                            <p className="text-[#64748B]">{t('admin.reviews.empty')}</p>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('complaints.title')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                        {complaints.length === 0 ? (
+                            <p className="text-[#64748B]">{t('admin.complaints.empty')}</p>
+                        ) : (
+                            <ul className="space-y-2">
+                                {complaints.map((complaint) => (
+                                    <li key={complaint.id} className="flex flex-wrap justify-between gap-2 border-b border-[#64748B]/10 pb-2">
+                                        <Link href={`/admin/complaints/${complaint.id}`} className="text-[#16A6A1] hover:underline">
+                                            {t(`complaints.categories.${complaint.category}`, complaint.category)} ·{' '}
+                                            {t(`complaints.${complaint.status}`, complaint.status)}
+                                        </Link>
+                                        <span className="text-xs text-[#64748B]">{complaint.created_at}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardContent>
+                </Card>
 
                 <Button asChild variant="outline">
                     <Link href="/admin/bookings">{t('common.back')}</Link>

@@ -9,17 +9,43 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/useTranslation';
 import { AppLayout } from '@/layouts/AppLayout';
-import type { BookingHistoryItem, BookingItem } from '@/types';
+import type { BookingHistoryItem, BookingItem, ComplaintItem, ReviewItem } from '@/types';
 
 interface ShowProps {
     booking: BookingItem;
     history: BookingHistoryItem[];
+    review: ReviewItem | null;
+    complaints: ComplaintItem[];
 }
 
-export default function BookingsShow({ booking, history }: ShowProps) {
+const COMPLAINT_CATEGORIES = ['service_quality', 'behaviour', 'no_show', 'overcharging', 'safety', 'other'];
+
+export default function BookingsShow({ booking, history, review, complaints }: ShowProps) {
     const { t, brand } = useTranslation();
     const [cancelReason, setCancelReason] = useState('');
     const [disputeReason, setDisputeReason] = useState('');
+    const [rating, setRating] = useState(5);
+    const [comment, setComment] = useState('');
+    const [complaintCategory, setComplaintCategory] = useState(COMPLAINT_CATEGORIES[0]);
+    const [complaintDescription, setComplaintDescription] = useState('');
+
+    const submitReview = (e: FormEvent) => {
+        e.preventDefault();
+        router.post(`/bookings/${booking.id}/reviews`, { rating, comment: comment || undefined });
+    };
+
+    const fileComplaint = (e: FormEvent) => {
+        e.preventDefault();
+        router.post(
+            `/bookings/${booking.id}/complaints`,
+            { category: complaintCategory, description: complaintDescription },
+            {
+                onSuccess: () => {
+                    setComplaintDescription('');
+                },
+            },
+        );
+    };
 
     const patch = (action: string, data: { reason?: string } = {}) => {
         router.patch(`/bookings/${booking.id}/${action}`, data);
@@ -101,6 +127,113 @@ export default function BookingsShow({ booking, history }: ShowProps) {
                         <Button asChild variant="outline">
                             <Link href={`/bookings/${booking.id}/conversation`}>{t('messages.conversation')}</Link>
                         </Button>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('reviews.title')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                        {booking.status === 'completed' && !review && (
+                            <form onSubmit={submitReview} className="space-y-3">
+                                <div className="space-y-2">
+                                    <Label htmlFor="rating">{t('reviews.rating')}</Label>
+                                    <select
+                                        id="rating"
+                                        value={rating}
+                                        onChange={(e) => setRating(Number(e.target.value))}
+                                        className="w-full rounded-lg border border-[#64748B]/30 bg-white px-3 py-2 text-sm"
+                                    >
+                                        {[5, 4, 3, 2, 1].map((value) => (
+                                            <option key={value} value={value}>
+                                                {value} / 5
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="review-comment">{t('reviews.comment')}</Label>
+                                    <Textarea
+                                        id="review-comment"
+                                        value={comment}
+                                        onChange={(e) => setComment(e.target.value)}
+                                        placeholder={t('reviews.comment_placeholder')}
+                                        rows={3}
+                                    />
+                                </div>
+                                <Button type="submit">{t('reviews.submit')}</Button>
+                            </form>
+                        )}
+                        {booking.status === 'completed' && review && (
+                            <div className="space-y-2">
+                                <p className="font-semibold">
+                                    {t('reviews.your_review')}: {review.rating} / 5
+                                </p>
+                                {review.comment && <p className="text-[#64748B]">{review.comment}</p>}
+                                {review.worker_reply && (
+                                    <p className="rounded-lg bg-[#EAF3F8] px-3 py-2">
+                                        <span className="font-semibold">{t('reviews.worker_reply')}: </span>
+                                        {review.worker_reply}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                        {booking.status !== 'completed' && !review && (
+                            <p className="text-[#64748B]">{t('reviews.only_after_completed')}</p>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>{t('complaints.title')}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                        <form onSubmit={fileComplaint} className="space-y-3">
+                            <div className="space-y-2">
+                                <Label htmlFor="complaint-category">{t('complaints.category')}</Label>
+                                <select
+                                    id="complaint-category"
+                                    value={complaintCategory}
+                                    onChange={(e) => setComplaintCategory(e.target.value)}
+                                    className="w-full rounded-lg border border-[#64748B]/30 bg-white px-3 py-2 text-sm"
+                                >
+                                    {COMPLAINT_CATEGORIES.map((category) => (
+                                        <option key={category} value={category}>
+                                            {t(`complaints.categories.${category}`, category)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="complaint-description">{t('complaints.description')}</Label>
+                                <Textarea
+                                    id="complaint-description"
+                                    value={complaintDescription}
+                                    onChange={(e) => setComplaintDescription(e.target.value)}
+                                    placeholder={t('complaints.description_placeholder')}
+                                    required
+                                    rows={3}
+                                />
+                            </div>
+                            <Button type="submit" variant="outline">
+                                {t('complaints.file_complaint')}
+                            </Button>
+                        </form>
+                        {complaints.length > 0 && (
+                            <ul className="space-y-2">
+                                {complaints.map((complaint) => (
+                                    <li key={complaint.id} className="flex flex-wrap justify-between gap-2 border-b border-[#64748B]/10 pb-2">
+                                        <Link href={`/complaints/${complaint.id}`} className="text-[#16A6A1] hover:underline">
+                                            {t(`complaints.categories.${complaint.category}`, complaint.category)} ·{' '}
+                                            {t(`complaints.${complaint.status}`, complaint.status)}
+                                        </Link>
+                                        <span className="text-xs text-[#64748B]">{complaint.created_at}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </CardContent>
                 </Card>
 

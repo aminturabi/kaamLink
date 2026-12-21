@@ -103,6 +103,11 @@ class WorkerProfile extends Model
         return $this->hasMany(WorkerVerificationDocument::class, 'worker_profile_id')->latest('created_at');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'worker_profile_id')->latest('created_at');
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query
@@ -141,6 +146,7 @@ class WorkerProfile extends Model
             'availability_status' => $this->availability_status?->value ?? WorkerAvailabilityStatus::Available->value,
             'average_rating' => $this->average_rating,
             'total_completed_jobs' => $this->total_completed_jobs,
+            'reviews_count' => $this->reviews()->visible()->count(),
             'occupations' => $this->occupations
                 ->filter(fn (Occupation $occ) => (bool) $occ->pivot->is_active && (bool) $occ->is_active)
                 ->map(fn (Occupation $occ) => [

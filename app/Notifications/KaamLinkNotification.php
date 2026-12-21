@@ -24,6 +24,9 @@ use Illuminate\Notifications\Notification;
  *   worker_assigned       — admin assigned a worker (to customer + worker)
  *   worker_reassigned_away— admin moved the booking to another worker
  *   message_received      — a new message in a booking conversation
+ *   review_submitted      — a customer reviewed a completed booking (to worker)
+ *   complaint_filed       — a complaint was filed (to admins + other participant)
+ *   complaint_updated     — a complaint changed status (to filer + other participant)
  */
 class KaamLinkNotification extends Notification
 {

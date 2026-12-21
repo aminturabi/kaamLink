@@ -103,6 +103,16 @@ class Booking extends Model
         return $this->hasOne(Conversation::class, 'booking_id');
     }
 
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class, 'booking_id');
+    }
+
+    public function complaints(): HasMany
+    {
+        return $this->hasMany(Complaint::class, 'booking_id')->latest('created_at');
+    }
+
     public function scopeForCustomer(Builder $query, int $customerId): Builder
     {
         return $query->where('customer_id', $customerId);

@@ -53,6 +53,10 @@ class BookingController extends Controller
         return Inertia::render('Bookings/Show', [
             'booking' => $booking->toArrayFor($user),
             'history' => $booking->statusHistories->map(fn ($h) => $h->toArrayFor())->values()->all(),
+            // Phase 7 — the customer's review of this booking, if any, and
+            // their complaints on it (visible to participants only).
+            'review' => $booking->review?->toPublicArray(),
+            'complaints' => $booking->complaints->map(fn ($c) => $c->toArrayFor($user))->values()->all(),
         ]);
     }
 

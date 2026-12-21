@@ -115,6 +115,9 @@ class WorkersController extends Controller
         return Inertia::render('Workers/Show', [
             'worker' => $profile->toPublicArray($locale),
             'relatedWorkers' => $related,
+            // Phase 7 — visible reviews only (hidden reviews are excluded
+            // from the average, count, and this list).
+            'reviews' => $profile->reviews()->visible()->with('customer:id,name')->latest()->paginate(10)->withQueryString()->through(fn ($r) => $r->toPublicArray()),
         ]);
     }
 
