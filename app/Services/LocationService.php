@@ -90,8 +90,13 @@ class LocationService
                 'type' => $type,
                 'slug' => $this->generateUniqueSlug((string) ($data['slug'] ?? $data['name_en']), $location->id),
                 'name_en' => trim((string) $data['name_en']),
-                'name_ur' => isset($data['name_ur']) && trim((string) $data['name_ur']) !== '' ? trim((string) $data['name_ur']) : null,
-                'name_ps' => isset($data['name_ps']) && trim((string) $data['name_ps']) !== '' ? trim((string) $data['name_ps']) : null,
+                // Phase 11 — preserve existing Urdu/Pashto names when the
+                // caller did not send the field at all (same B1 wipe the
+                // occupation/category updates had: an absent key must not
+                // silently null a stored translation). An explicitly sent
+                // empty value still clears the name.
+                'name_ur' => array_key_exists('name_ur', $data) ? (isset($data['name_ur']) && trim((string) $data['name_ur']) !== '' ? trim((string) $data['name_ur']) : null) : $location->name_ur,
+                'name_ps' => array_key_exists('name_ps', $data) ? (isset($data['name_ps']) && trim((string) $data['name_ps']) !== '' ? trim((string) $data['name_ps']) : null) : $location->name_ps,
                 'sort_order' => (int) ($data['sort_order'] ?? 0),
                 'is_active' => (bool) ($data['is_active'] ?? $location->is_active),
             ]);

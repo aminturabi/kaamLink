@@ -28,5 +28,14 @@ class ResetUserPassword implements ResetsUserPasswords
         $user->forceFill([
             'password' => Hash::make($input['password']),
         ])->save();
+
+        // Phase 11 — a password reset via emailed token is a sensitive
+        // account event: audit-log it (no password or token is logged).
+        app(\App\Services\AuditLogger::class)->record(
+            $user,
+            'auth.password_reset',
+            \App\Models\User::class,
+            $user->id,
+        );
     }
 }

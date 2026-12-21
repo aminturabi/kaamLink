@@ -33,7 +33,14 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Phase 11 — the private disk must NEVER serve files over HTTP.
+            // Verification documents (CNIC) and request attachments live
+            // here and are served only through the authorized controller
+            // downloads (policy-checked + audit-logged). Leaving 'serve'
+            // true would register the framework's GET/PUT /storage/{path}
+            // routes for this disk (signed-URL file serving and upload),
+            // which is unnecessary attack surface on private files.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

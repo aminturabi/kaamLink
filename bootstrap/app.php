@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleAuthPosts;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             // Phase 9 — logs out a user suspended mid-session.
             EnsureUserIsActive::class,
+            // Phase 11 — Fortify leaves /forgot-password and /register
+            // unthrottled; cap those guest POSTs here.
+            ThrottleAuthPosts::class,
         ]);
 
         $middleware->alias([
