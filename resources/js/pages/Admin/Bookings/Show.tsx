@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FinanceCard } from '@/components/FinanceCard';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/useTranslation';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import type { BookingHistoryItem, BookingItem, ComplaintItem, ReviewItem } from '@/types';
+import type { BookingFinance, BookingHistoryItem, BookingItem, ComplaintItem, ReviewItem } from '@/types';
 
 interface AssignmentRow {
     id: number;
@@ -31,9 +32,10 @@ interface Props {
     assignableWorkers: WorkerOption[];
     review: ReviewItem | null;
     complaints: ComplaintItem[];
+    finance: BookingFinance | null;
 }
 
-export default function AdminBookingsShow({ booking, history, assignments, assignableWorkers, review, complaints }: Props) {
+export default function AdminBookingsShow({ booking, history, assignments, assignableWorkers, review, complaints, finance }: Props) {
     const { t, brand } = useTranslation();
     const [workerId, setWorkerId] = useState('');
     const [cancelReason, setCancelReason] = useState('');
@@ -290,6 +292,8 @@ export default function AdminBookingsShow({ booking, history, assignments, assig
                         )}
                     </CardContent>
                 </Card>
+
+                <FinanceCard finance={finance} bookingId={booking.id} isCompleted={booking.status === 'completed'} canRecordPayment />
 
                 <Button asChild variant="outline">
                     <Link href="/admin/bookings">{t('common.back')}</Link>

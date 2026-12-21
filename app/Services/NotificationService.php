@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\CommissionSettlement;
 use App\Models\Complaint;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -247,6 +248,23 @@ class NotificationService
 
         $this->notifyUser($complaint->filer, 'complaint_updated', $data);
         $this->notifyUser($complaint->otherParticipant($complaint->filer), 'complaint_updated', $data);
+    }
+
+    /** Phase 8 — a commission settlement was fully paid in cash (to the worker). */
+    public function notifySettlementPaid(CommissionSettlement $settlement): void
+    {
+        $this->notifyUser($settlement->workerProfile?->user, 'settlement_paid', [
+            'title_key' => 'notifications.settlement_paid_title',
+            'body_key' => 'notifications.settlement_paid_body',
+            'params' => [
+                'settlement_number' => $settlement->settlement_number,
+                'amount' => $settlement->total_amount,
+            ],
+            'target_type' => 'settlement',
+            'target_id' => $settlement->id,
+            'settlement_id' => $settlement->id,
+            'settlement_number' => $settlement->settlement_number,
+        ]);
     }
 
     /** A new message in a booking conversation (to the other participant). */    public function notifyMessageReceived(Conversation $conversation, Message $message): void

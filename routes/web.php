@@ -3,13 +3,17 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\CommissionRuleController;
+use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\OccupationCategoryController;
 use App\Http\Controllers\Admin\OccupationController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
+use App\Http\Controllers\Admin\SettlementController;
 use App\Http\Controllers\Admin\WorkerController;
 use App\Http\Controllers\Admin\ComplaintController as AdminComplaintController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\BookingPaymentController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\Customer\BookingController as CustomerBookingController;
@@ -22,6 +26,7 @@ use App\Http\Controllers\Public\OccupationsController;
 use App\Http\Controllers\Public\StaticController;
 use App\Http\Controllers\Public\WorkersController as PublicWorkersController;
 use App\Http\Controllers\Worker\BookingController as WorkerBookingController;
+use App\Http\Controllers\Worker\EarningsController;
 use App\Http\Controllers\Worker\ProfileController as WorkerProfileController;
 use App\Http\Controllers\Worker\ReviewController as WorkerReviewController;
 use App\Http\Controllers\Worker\ServiceRequestController as WorkerServiceRequestController;
@@ -112,6 +117,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
     Route::post('/bookings/{booking}/complaints', [ComplaintController::class, 'store'])->name('bookings.complaints.store');
+
+    // Phase 8 — cash payments. The assigned worker (who collected the
+    // cash) or an admin records the cash received for a completed
+    // booking. No payment gateway; no card/bank details are stored.
+    Route::post('/bookings/{booking}/payments', [BookingPaymentController::class, 'store'])->name('bookings.payments.store');
 });
 
 Route::middleware(['auth', 'role:worker'])
@@ -136,6 +146,10 @@ Route::middleware(['auth', 'role:worker'])
 
         // Phase 7 — the reviewed worker replies once to a review.
         Route::patch('/reviews/{review}/reply', [WorkerReviewController::class, 'reply'])->name('reviews.reply');
+
+        // Phase 8 — the worker's own earnings: gross, commission
+        // deducted, net earnings, commission owed vs collected.
+        Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings.index');
     });
 
 Route::middleware(['auth', 'role:worker'])
@@ -223,5 +237,23 @@ Route::middleware(['auth', 'role_or_permission:super_admin|admin_staff|locations
             Route::get('/complaints', [AdminComplaintController::class, 'index'])->name('complaints.index');
             Route::get('/complaints/{complaint}', [AdminComplaintController::class, 'show'])->name('complaints.show');
             Route::patch('/complaints/{complaint}', [AdminComplaintController::class, 'transition'])->name('complaints.transition');
+        });
+
+        // Phase 8 — Commission & Financial Settlements. Finance
+        // (summary + rules) is owner-only; settlements are collected
+        // by admins with settlements.record. No payment gateway, no
+        // online payments — cash collection only.
+        Route::middleware('permission:commissions.manage')->group(function () {
+            Route::get('/finance', [FinanceController::class, 'index'])->name('finance.index');
+            Route::post('/commission-rules', [CommissionRuleController::class, 'store'])->name('commission-rules.store');
+            Route::put('/commission-rules/{rule}', [CommissionRuleController::class, 'update'])->name('commission-rules.update');
+        });
+
+        Route::middleware('permission:settlements.record')->group(function () {
+            Route::get('/settlements', [SettlementController::class, 'index'])->name('settlements.index');
+            Route::get('/settlements/create/{worker}', [SettlementController::class, 'unpaid'])->name('settlements.create');
+            Route::post('/settlements', [SettlementController::class, 'store'])->name('settlements.store');
+            Route::get('/settlements/{settlement}', [SettlementController::class, 'show'])->name('settlements.show');
+            Route::post('/settlements/{settlement}/payments', [SettlementController::class, 'recordPayment'])->name('settlements.payments.store');
         });
     });

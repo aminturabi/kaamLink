@@ -108,6 +108,16 @@ class WorkerProfile extends Model
         return $this->hasMany(Review::class, 'worker_profile_id')->latest('created_at');
     }
 
+    public function commissionTransactions(): HasMany
+    {
+        return $this->hasMany(CommissionTransaction::class, 'worker_profile_id')->latest('created_at');
+    }
+
+    public function settlements(): HasMany
+    {
+        return $this->hasMany(CommissionSettlement::class, 'worker_profile_id')->latest('created_at');
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query

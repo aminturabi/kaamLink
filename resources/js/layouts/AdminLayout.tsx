@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { DirectionProvider } from '@radix-ui/react-direction';
 import {
+    Banknote,
     Briefcase,
     CalendarCheck,
     ClipboardList,
@@ -13,6 +14,7 @@ import {
     ScrollText,
     Star,
     Users,
+    Wallet,
     X,
 } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
@@ -88,6 +90,18 @@ export function AdminLayout({ children }: PropsWithChildren) {
             href: '/admin/complaints',
             icon: Flag,
             show: can('complaints.manage'),
+        },
+        {
+            label: t('admin.nav.finance'),
+            href: '/admin/finance',
+            icon: Wallet,
+            show: can('commissions.manage'),
+        },
+        {
+            label: t('admin.nav.settlements'),
+            href: '/admin/settlements',
+            icon: Banknote,
+            show: can('settlements.record'),
         },
         {
             label: t('admin.nav.audit_logs'),

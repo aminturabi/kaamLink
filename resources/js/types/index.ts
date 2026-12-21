@@ -255,3 +255,86 @@ export interface ComplaintItem {
     resolved_at: string | null;
     created_at: string | null;
 }
+
+// Phase 8 — Commission & Financial Settlements. Amounts from the
+// ledger arrive as strings (decimal casts); summary totals are
+// numbers. A settlement collects commission the worker owes the
+// platform (cash-first) — it is not a payout to the worker.
+export interface CommissionEntryItem {
+    id: number;
+    booking_id: number;
+    booking_number: string | null;
+    entry_type: string;
+    gross_amount: string;
+    commission_rate: string | null;
+    commission_amount: string;
+    worker_amount: string;
+    settled_amount: string;
+    outstanding_amount: number;
+    reverses_transaction_id: number | null;
+    notes: string | null;
+    created_at: string | null;
+}
+
+export interface BookingPaymentItem {
+    id: number;
+    booking_id: number;
+    amount: string;
+    method: string;
+    reference: string | null;
+    notes: string | null;
+    recorded_by_name: string | null;
+    received_at: string | null;
+    created_at: string | null;
+}
+
+export interface BookingFinance {
+    commission?: CommissionEntryItem | null;
+    reversal?: CommissionEntryItem | null;
+    payments: BookingPaymentItem[];
+}
+
+export interface CommissionRuleItem {
+    id: number;
+    name: string;
+    scope: string;
+    occupation_category_id: number | null;
+    category_name: string | null;
+    location_id: number | null;
+    location_name: string | null;
+    percentage: string;
+    effective_from: string | null;
+    effective_to: string | null;
+    is_active: boolean;
+    created_by_name: string | null;
+    created_at: string | null;
+}
+
+export interface FinanceSummary {
+    gross_amount: number;
+    commission_amount: number;
+    worker_amount: number;
+    commission_owed: number;
+    commission_collected: number;
+    entries_count: number;
+    completed_bookings_with_commission?: number;
+    unsettled_entries_count?: number;
+}
+
+export interface SettlementListItem {
+    id: number;
+    settlement_number: string;
+    worker_profile_id: number;
+    worker_name: string | null;
+    status: string;
+    total_amount: string;
+    paid_amount: string;
+    remaining_amount: number;
+    collected_by_name: string | null;
+    reference: string | null;
+    notes: string | null;
+    paid_at: string | null;
+    items: { id: number; commission_transaction_id: number; booking_number: string | null; amount_applied: string }[];
+    payments: { id: number; amount: string; reference: string | null; notes: string | null; collected_by_name: string | null; received_at: string | null; created_at: string | null }[];
+    created_at: string | null;
+}

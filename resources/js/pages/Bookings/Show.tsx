@@ -4,28 +4,31 @@ import { useState } from 'react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FinanceCard } from '@/components/FinanceCard';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/hooks/useTranslation';
 import { AppLayout } from '@/layouts/AppLayout';
-import type { BookingHistoryItem, BookingItem, ComplaintItem, ReviewItem } from '@/types';
+import type { BookingFinance, BookingHistoryItem, BookingItem, ComplaintItem, ReviewItem } from '@/types';
 
 interface ShowProps {
     booking: BookingItem;
     history: BookingHistoryItem[];
     review: ReviewItem | null;
     complaints: ComplaintItem[];
+    finance: BookingFinance | null;
 }
 
 const COMPLAINT_CATEGORIES = ['service_quality', 'behaviour', 'no_show', 'overcharging', 'safety', 'other'];
 
-export default function BookingsShow({ booking, history, review, complaints }: ShowProps) {
+export default function BookingsShow({ booking, history, review, complaints, finance }: ShowProps) {
     const { t, brand } = useTranslation();
     const [cancelReason, setCancelReason] = useState('');
     const [disputeReason, setDisputeReason] = useState('');
     const [rating, setRating] = useState(5);
     const [comment, setComment] = useState('');
+    const [finalAmount, setFinalAmount] = useState('');
     const [complaintCategory, setComplaintCategory] = useState(COMPLAINT_CATEGORIES[0]);
     const [complaintDescription, setComplaintDescription] = useState('');
 
@@ -47,8 +50,13 @@ export default function BookingsShow({ booking, history, review, complaints }: S
         );
     };
 
-    const patch = (action: string, data: { reason?: string } = {}) => {
+    const patch = (action: string, data: { reason?: string; final_amount?: number } = {}) => {
         router.patch(`/bookings/${booking.id}/${action}`, data);
+    };
+
+    const confirmCompleted = (e: FormEvent) => {
+        e.preventDefault();
+        patch('confirm-completed', { final_amount: finalAmount !== '' ? Number(finalAmount) : undefined });
     };
 
     const cancel = (e: FormEvent) => {
@@ -273,9 +281,13 @@ export default function BookingsShow({ booking, history, review, complaints }: S
                             </Button>
                         )}
                         {booking.status === 'in_progress' && (
-                            <Button type="button" onClick={() => patch('confirm-completed')}>
-                                {t('bookings.confirm_completed')}
-                            </Button>
+                            <form onSubmit={confirmCompleted} className="flex flex-wrap items-end gap-2">
+                                <div className="space-y-1">
+                                    <Label htmlFor="final-amount">{t('bookings.final_amount_hint')}</Label>
+                                    <Input id="final-amount" type="number" min="0" step="0.01" value={finalAmount} onChange={(e) => setFinalAmount(e.target.value)} className="w-40" />
+                                </div>
+                                <Button type="submit">{t('bookings.confirm_completed')}</Button>
+                            </form>
                         )}
                         {canCancel && (
                             <Button type="button" variant="outline" onClick={() => patch('cancel')}>
@@ -284,6 +296,8 @@ export default function BookingsShow({ booking, history, review, complaints }: S
                         )}
                     </CardContent>
                 </Card>
+
+                <FinanceCard finance={finance} bookingId={booking.id} isCompleted={booking.status === 'completed'} canRecordPayment={false} />
 
                 {['in_progress', 'completed'].includes(booking.status) && (
                     <Card>

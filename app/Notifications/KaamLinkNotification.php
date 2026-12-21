@@ -27,6 +27,7 @@ use Illuminate\Notifications\Notification;
  *   review_submitted      — a customer reviewed a completed booking (to worker)
  *   complaint_filed       — a complaint was filed (to admins + other participant)
  *   complaint_updated     — a complaint changed status (to filer + other participant)
+ *   settlement_paid       — a commission settlement was fully paid in cash (to worker)
  */
 class KaamLinkNotification extends Notification
 {

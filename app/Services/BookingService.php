@@ -44,12 +44,17 @@ use Illuminate\Validation\ValidationException;
  * in-app booking messaging (MessagingService): every status change
  * notifies the other participant (both, when an admin acts), and
  * every request/assignment event notifies its intended recipient.
+ * Phase 8 adds commission: completing a booking records the
+ * commission split from final_amount (when an amount was supplied
+ * and an active rule exists), and cancelling a disputed booking
+ * that was already completed records a reversal entry.
  */
 class BookingService
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
         private readonly NotificationService $notifications,
+        private readonly CommissionService $commissions,
     ) {}
 
     /**
@@ -414,6 +419,13 @@ class BookingService
      * transition map AND who may perform each step. Throws
      * ValidationException (422) for an illegal transition and
      * AuthorizationException (403) when the actor may not perform it.
+     *
+     * Phase 8: $finalAmount is the cash amount agreed for the work,
+     * supplied by whoever completes the booking (worker marking done,
+     * or customer confirming completion). It is stored only when the
+     * booking has no final amount yet. Commission is then recorded
+     * from it in the same transaction — or not recorded at all when no
+     * amount was supplied or no active commission rule exists.
      */
     public function transitionBooking(
         Booking $booking,
@@ -421,8 +433,9 @@ class BookingService
         User $actor,
         ?string $note = null,
         ?string $reason = null,
+        ?float $finalAmount = null,
     ): Booking {
-        return DB::transaction(function () use ($booking, $to, $actor, $note, $reason): Booking {
+        return DB::transaction(function () use ($booking, $to, $actor, $note, $reason, $finalAmount): Booking {
             $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $from = $locked->status;
 
@@ -431,6 +444,20 @@ class BookingService
             $updates = ['status' => $to];
             if ($to === BookingStatus::Completed) {
                 $updates['completed_at'] = now();
+
+                if ($finalAmount !== null) {
+                    if ($finalAmount < 0 || $finalAmount > 10000000) {
+                        throw ValidationException::withMessages([
+                            'final_amount' => 'The final amount must be between 0 and 10,000,000.',
+                        ]);
+                    }
+
+                    // First amount wins: a later actor cannot quietly
+                    // change what the work was agreed to cost.
+                    if ($locked->final_amount === null) {
+                        $updates['final_amount'] = $finalAmount;
+                    }
+                }
             }
             if ($to === BookingStatus::Cancelled) {
                 $updates['cancelled_at'] = now();
@@ -480,6 +507,20 @@ class BookingService
             // an admin made the change — e.g. admin cancel or dispute
             // resolution). A status change cannot happen without this.
             $this->notifications->notifyBookingStatusChanged($locked->fresh(), $from->value, $to->value, $actor);
+
+            // Phase 8: completing a booking records the commission split
+            // from final_amount in this same transaction (or nothing,
+            // when no amount was supplied or no active rule exists).
+            // Cancelling a booking that was already completed (dispute
+            // resolved) records a reversal entry instead of rewriting
+            // history.
+            if ($to === BookingStatus::Completed) {
+                $this->commissions->recordForCompletedBooking($locked->fresh());
+            }
+
+            if ($to === BookingStatus::Cancelled && $from === BookingStatus::Disputed) {
+                $this->commissions->reverseForBooking($locked->fresh(), $actor);
+            }
 
             return $locked->fresh();
         });
