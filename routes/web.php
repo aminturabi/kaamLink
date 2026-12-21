@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminSettingsController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\CommissionRuleController;
@@ -8,8 +9,10 @@ use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\OccupationCategoryController;
 use App\Http\Controllers\Admin\OccupationController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
 use App\Http\Controllers\Admin\SettlementController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\WorkerController;
 use App\Http\Controllers\Admin\ComplaintController as AdminComplaintController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
@@ -224,6 +227,38 @@ Route::middleware(['auth', 'role_or_permission:super_admin|admin_staff|locations
 
         Route::middleware('role_or_permission:super_admin|reports.view')->group(function () {
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        });
+
+        // Phase 9 — Admin user management (owner-only, staff.manage).
+        // Admin accounts are never created here; creation stays with
+        // the CLI create-admin command.
+        Route::middleware('permission:staff.manage')->group(function () {
+            Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+            Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+            Route::patch('/users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
+            Route::patch('/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
+            Route::patch('/users/{user}/role', [AdminUserController::class, 'changeRole'])->name('users.role');
+        });
+
+        // Phase 9 — Admin reports with CSV export of exactly the
+        // filtered rows (exports are audit-logged, capped at 5,000
+        // rows, and never contain phone/email/address).
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports/bookings', [ReportController::class, 'bookings'])->name('reports.bookings');
+            Route::get('/reports/bookings/export', [ReportController::class, 'export'])->defaults('report', 'bookings')->name('reports.bookings.export');
+            Route::get('/reports/workers', [ReportController::class, 'workers'])->name('reports.workers');
+            Route::get('/reports/workers/export', [ReportController::class, 'export'])->defaults('report', 'workers')->name('reports.workers.export');
+            Route::get('/reports/complaints', [ReportController::class, 'complaints'])->name('reports.complaints');
+            Route::get('/reports/complaints/export', [ReportController::class, 'export'])->defaults('report', 'complaints')->name('reports.complaints.export');
+        });
+
+        // Phase 9 — Finance report and admin settings hub (owner-only:
+        // commissions.manage, same gate as the Finance page).
+        Route::middleware('permission:commissions.manage')->group(function () {
+            Route::get('/reports/finance', [ReportController::class, 'finance'])->name('reports.finance');
+            Route::get('/reports/finance/export', [ReportController::class, 'export'])->defaults('report', 'finance')->name('reports.finance.export');
+            Route::get('/settings', AdminSettingsController::class)->name('settings.index');
         });
 
         // Phase 7 — admin review moderation and complaint triage.

@@ -22,6 +22,20 @@ class User extends Authenticatable
     use HasFactory, HasRoles, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
 
     /**
+     * Model-level defaults. `status` must default to 'active' here
+     * as well as in the database: a freshly created User instance
+     * (e.g. in tests, or right after registration) has no row
+     * re-read yet, so without this the in-memory status would be
+     * null and the EnsureUserIsActive middleware would treat the
+     * account as suspended. Only 'active' and 'suspended' are used.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'active',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
