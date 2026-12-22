@@ -19,6 +19,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Phase 12 — trust the reverse proxy in front of the app (the
+        // host's load balancer / TLS terminator) so HTTPS detection,
+        // secure cookies and IP-based throttling see the real client.
+        // TRUSTED_PROXIES is a comma-separated list of proxy IPs, or '*'
+        // to trust the platform proxy (Render, Railway, shared hosts
+        // behind a front-end proxy). Set it to an empty string ONLY if
+        // the server is directly exposed to the internet with no proxy
+        // in front, otherwise a client could spoof X-Forwarded-For.
+        $middleware->trustProxies(
+            at: array_filter(array_map(
+                'trim',
+                explode(',', (string) env('TRUSTED_PROXIES', '*')),
+            )),
+        );
+
         $middleware->web(append: [
             SetLocale::class,
             HandleInertiaRequests::class,
