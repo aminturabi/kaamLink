@@ -27,11 +27,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // behind a front-end proxy). Set it to an empty string ONLY if
         // the server is directly exposed to the internet with no proxy
         // in front, otherwise a client could spoof X-Forwarded-For.
+        // Hotfix — Laravel only treats the exact STRING '*' as "trust
+        // the calling IP"; the array ['*'] is treated as a literal IP
+        // that never matches, so the forwarded proto would be ignored
+        // and secure cookies would break behind the host proxy. Pass
+        // the string when the value is '*'.
+        $trustedProxies = trim((string) env('TRUSTED_PROXIES', '*'));
         $middleware->trustProxies(
-            at: array_filter(array_map(
-                'trim',
-                explode(',', (string) env('TRUSTED_PROXIES', '*')),
-            )),
+            at: $trustedProxies === '*'
+                ? '*'
+                : array_filter(array_map('trim', explode(',', $trustedProxies))),
         );
 
         $middleware->web(append: [
