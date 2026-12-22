@@ -96,7 +96,11 @@ class ProductionReadinessTest extends TestCase
         // forward X-Forwarded-Proto. With TRUSTED_PROXIES unset the
         // default is '*', so the app must see the request as secure:
         // otherwise secure cookies are never sent and sign-in breaks.
-        $this->call('GET', '/', [], [], [], ['HTTP_X_FORWARDED_PROTO' => 'https']);
+        // NOTE: the URL must be explicit http here. The test .env sets
+        // APP_URL to https, and $this->call('/') builds the request
+        // from APP_URL — that bakes HTTPS=on into the request and the
+        // assertion would pass even with no trusted proxy at all.
+        $this->call('GET', 'http://kaamlink.example.com/', [], [], [], ['HTTP_X_FORWARDED_PROTO' => 'https']);
 
         $this->assertTrue(request()->secure());
     }
